@@ -1,0 +1,69 @@
+{
+  "lab_cidr": "10.200.0.0/16",
+  "proxy_listen": "0.0.0.0:15000",
+  "dns_listen": "0.0.0.0:5353",
+  "api_listen": "127.0.0.1:8080",
+  "dns_allowlist_only": true,
+  "bind_ttl": 30,
+  "zone": {
+    "allowed.lab.test": {
+      "ttl": 60,
+      "a": [
+        "198.51.100.10"
+      ]
+    },
+    "shared.lab.test": {
+      "ttl": 60,
+      "a": [
+        "198.51.100.20"
+      ]
+    },
+    "evil.lab.test": {
+      "ttl": 60,
+      "a": [
+        "198.51.100.11"
+      ]
+    },
+    "evil2.lab.test": {
+      "ttl": 60,
+      "a": [
+        "198.51.100.20"
+      ]
+    },
+    "rebind.lab.test": {
+      "ttl": 2,
+      "a": [
+        "198.51.100.30"
+      ],
+      "rebind_after": 2,
+      "a2": [
+        "198.51.100.31"
+      ]
+    }
+  },
+  "policy": {
+    "default": [
+      {
+        "host": "allowed.lab.test",
+        "ports": [
+          80,
+          443
+        ]
+      },
+      {
+        "host": "shared.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "rebind.lab.test",
+        "ports": [
+          443
+        ]
+      }
+    ],
+    "sandboxes": {}
+  },
+  "sni_only": true
+}

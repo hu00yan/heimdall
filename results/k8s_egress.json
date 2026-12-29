@@ -1,0 +1,264 @@
+{
+  "ts": "2026-12-29T06:21:55Z",
+  "cluster_nodes": [
+    "egress-a",
+    "egress-b"
+  ],
+  "pods": [
+    {
+      "name": "curl-internet-894ddd9b4-kjgzx",
+      "node": "egress-a",
+      "ip": "10.42.0.6",
+      "labels": {
+        "app": "curl-internet",
+        "egress-profile": "internet-example",
+        "pod-template-hash": "894ddd9b4"
+      }
+    },
+    {
+      "name": "curl-internet-894ddd9b4-l6hds",
+      "node": "egress-b",
+      "ip": "10.42.1.2",
+      "labels": {
+        "app": "curl-internet",
+        "egress-profile": "internet-example",
+        "pod-template-hash": "894ddd9b4"
+      }
+    },
+    {
+      "name": "web-5869b456d4-hnqrt",
+      "node": "egress-b",
+      "ip": "10.42.1.3",
+      "labels": {
+        "app": "web",
+        "pod-template-hash": "5869b456d4"
+      }
+    },
+    {
+      "name": "web-5869b456d4-sh6kb",
+      "node": "egress-a",
+      "ip": "10.42.0.7",
+      "labels": {
+        "app": "web",
+        "pod-template-hash": "5869b456d4"
+      }
+    }
+  ],
+  "policy": {
+    "default": [],
+    "sandboxes": {
+      "10.42.0.6": [
+        {
+          "host": "example.com",
+          "ports": [
+            443
+          ]
+        }
+      ],
+      "10.42.1.2": [
+        {
+          "host": "example.com",
+          "ports": [
+            443
+          ]
+        }
+      ]
+    }
+  },
+  "results": [
+    {
+      "pod": "curl-internet-894ddd9b4-kjgzx",
+      "node": "egress-a",
+      "pod_ip": "10.42.0.6",
+      "test": "pod_to_service_dns",
+      "url": "http://web.egress.svc.cluster.local/",
+      "expect_ok": true,
+      "http_code": "200",
+      "rc": 0,
+      "pass": true,
+      "err": ""
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-kjgzx",
+      "node": "egress-a",
+      "pod_ip": "10.42.0.6",
+      "test": "pod_to_service_clusterip",
+      "url": "http://10.43.57.231/",
+      "expect_ok": true,
+      "http_code": "200",
+      "rc": 0,
+      "pass": true,
+      "err": ""
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-kjgzx",
+      "node": "egress-a",
+      "pod_ip": "10.42.0.6",
+      "test": "pod_to_pod_same_node",
+      "url": "http://10.42.0.7/",
+      "expect_ok": true,
+      "http_code": "200",
+      "rc": 0,
+      "pass": true,
+      "err": ""
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-kjgzx",
+      "node": "egress-a",
+      "pod_ip": "10.42.0.6",
+      "test": "pod_to_pod_cross_node",
+      "url": "http://10.42.1.3/",
+      "expect_ok": true,
+      "http_code": "200",
+      "rc": 0,
+      "pass": true,
+      "err": ""
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-kjgzx",
+      "node": "egress-a",
+      "pod_ip": "10.42.0.6",
+      "test": "egress_allowed_example_https",
+      "url": "https://example.com/",
+      "expect_ok": true,
+      "http_code": "200",
+      "rc": 0,
+      "pass": true,
+      "err": ""
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-kjgzx",
+      "node": "egress-a",
+      "pod_ip": "10.42.0.6",
+      "test": "egress_denied_unlisted_neverssl",
+      "url": "https://neverssl.com/",
+      "expect_ok": false,
+      "http_code": "000",
+      "rc": 35,
+      "pass": true,
+      "err": "command terminated with exit code 35"
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-kjgzx",
+      "node": "egress-a",
+      "pod_ip": "10.42.0.6",
+      "test": "egress_denied_ip_no_sni",
+      "url": "https://1.1.1.1/",
+      "expect_ok": false,
+      "http_code": "000",
+      "rc": 35,
+      "pass": true,
+      "err": "command terminated with exit code 35"
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-kjgzx",
+      "node": "egress-a",
+      "pod_ip": "10.42.0.6",
+      "test": "egress_denied_http_port80",
+      "url": "http://example.com/",
+      "expect_ok": false,
+      "http_code": "403",
+      "rc": 0,
+      "pass": true,
+      "err": ""
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-l6hds",
+      "node": "egress-b",
+      "pod_ip": "10.42.1.2",
+      "test": "pod_to_service_dns",
+      "url": "http://web.egress.svc.cluster.local/",
+      "expect_ok": true,
+      "http_code": "200",
+      "rc": 0,
+      "pass": true,
+      "err": ""
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-l6hds",
+      "node": "egress-b",
+      "pod_ip": "10.42.1.2",
+      "test": "pod_to_service_clusterip",
+      "url": "http://10.43.57.231/",
+      "expect_ok": true,
+      "http_code": "200",
+      "rc": 0,
+      "pass": true,
+      "err": ""
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-l6hds",
+      "node": "egress-b",
+      "pod_ip": "10.42.1.2",
+      "test": "pod_to_pod_same_node",
+      "url": "http://10.42.1.3/",
+      "expect_ok": true,
+      "http_code": "200",
+      "rc": 0,
+      "pass": true,
+      "err": ""
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-l6hds",
+      "node": "egress-b",
+      "pod_ip": "10.42.1.2",
+      "test": "pod_to_pod_cross_node",
+      "url": "http://10.42.0.7/",
+      "expect_ok": true,
+      "http_code": "200",
+      "rc": 0,
+      "pass": true,
+      "err": ""
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-l6hds",
+      "node": "egress-b",
+      "pod_ip": "10.42.1.2",
+      "test": "egress_allowed_example_https",
+      "url": "https://example.com/",
+      "expect_ok": true,
+      "http_code": "200",
+      "rc": 0,
+      "pass": true,
+      "err": ""
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-l6hds",
+      "node": "egress-b",
+      "pod_ip": "10.42.1.2",
+      "test": "egress_denied_unlisted_neverssl",
+      "url": "https://neverssl.com/",
+      "expect_ok": false,
+      "http_code": "000",
+      "rc": 35,
+      "pass": true,
+      "err": "command terminated with exit code 35"
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-l6hds",
+      "node": "egress-b",
+      "pod_ip": "10.42.1.2",
+      "test": "egress_denied_ip_no_sni",
+      "url": "https://1.1.1.1/",
+      "expect_ok": false,
+      "http_code": "000",
+      "rc": 35,
+      "pass": true,
+      "err": "command terminated with exit code 35"
+    },
+    {
+      "pod": "curl-internet-894ddd9b4-l6hds",
+      "node": "egress-b",
+      "pod_ip": "10.42.1.2",
+      "test": "egress_denied_http_port80",
+      "url": "http://example.com/",
+      "expect_ok": false,
+      "http_code": "403",
+      "rc": 0,
+      "pass": true,
+      "err": ""
+    }
+  ],
+  "passed": 16,
+  "total": 16
+}

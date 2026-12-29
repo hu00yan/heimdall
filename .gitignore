@@ -1,0 +1,5 @@
+egressd
+egressd-linux
+certs/
+*.log
+run/

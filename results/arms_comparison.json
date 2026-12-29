@@ -1,0 +1,123 @@
+{
+  "ts": "2026-12-29T06:23:52Z",
+  "arms": {
+    "dns_sni_binding": {
+      "control_allowed": true,
+      "wrong_ip_allowed": false,
+      "direct_ip_no_sni_allowed": false,
+      "sni_mismatch_allowed": false,
+      "raw": {
+        "control": {
+          "status": 200,
+          "body": "{\"server\": \"inet\", \"sni_host\": \"allowed.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+          "ok": true,
+          "ip": "198.51.100.10",
+          "sni": "allowed.lab.test",
+          "ms": 7
+        },
+        "wrong_ip": {
+          "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+          "ok": false,
+          "ip": "198.51.100.20",
+          "sni": "allowed.lab.test",
+          "ms": 4
+        },
+        "direct_ip_no_sni": {
+          "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+          "ok": false,
+          "ip": "198.51.100.10",
+          "sni": null,
+          "ms": 4
+        },
+        "sni_mismatch": {
+          "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+          "ok": false,
+          "ip": "198.51.100.20",
+          "sni": "evil2.lab.test",
+          "ms": 4
+        }
+      },
+      "bypasses_open": 0
+    },
+    "userspace_sni_only": {
+      "control_allowed": true,
+      "wrong_ip_allowed": true,
+      "direct_ip_no_sni_allowed": false,
+      "sni_mismatch_allowed": false,
+      "raw": {
+        "control": {
+          "status": 200,
+          "body": "{\"server\": \"inet\", \"sni_host\": \"allowed.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+          "ok": true,
+          "ip": "198.51.100.10",
+          "sni": "allowed.lab.test",
+          "ms": 6
+        },
+        "wrong_ip": {
+          "status": 200,
+          "body": "{\"server\": \"inet\", \"sni_host\": \"allowed.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+          "ok": true,
+          "ip": "198.51.100.20",
+          "sni": "allowed.lab.test",
+          "ms": 8
+        },
+        "direct_ip_no_sni": {
+          "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+          "ok": false,
+          "ip": "198.51.100.10",
+          "sni": null,
+          "ms": 4
+        },
+        "sni_mismatch": {
+          "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+          "ok": false,
+          "ip": "198.51.100.20",
+          "sni": "evil2.lab.test",
+          "ms": 4
+        }
+      },
+      "bypasses_open": 1
+    },
+    "nft_l3_allowlist": {
+      "control_allowed": true,
+      "wrong_ip_allowed": true,
+      "direct_ip_no_sni_allowed": true,
+      "sni_mismatch_allowed": true,
+      "raw": {
+        "control": {
+          "status": 200,
+          "body": "{\"server\": \"inet\", \"sni_host\": \"allowed.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+          "ok": true,
+          "ip": "198.51.100.10",
+          "sni": "allowed.lab.test",
+          "ms": 6
+        },
+        "wrong_ip": {
+          "status": 200,
+          "body": "{\"server\": \"inet\", \"sni_host\": \"allowed.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+          "ok": true,
+          "ip": "198.51.100.20",
+          "sni": "allowed.lab.test",
+          "ms": 5
+        },
+        "direct_ip_no_sni": {
+          "status": 200,
+          "body": "{\"server\": \"inet\", \"sni_host\": \"\", \"dst_ip\": \"\", \"path\": \"/\"}",
+          "ok": true,
+          "ip": "198.51.100.10",
+          "sni": null,
+          "ms": 5
+        },
+        "sni_mismatch": {
+          "status": 200,
+          "body": "{\"server\": \"inet\", \"sni_host\": \"evil2.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+          "ok": true,
+          "ip": "198.51.100.20",
+          "sni": "evil2.lab.test",
+          "ms": 5
+        }
+      },
+      "bypasses_open": 3
+    }
+  }
+}

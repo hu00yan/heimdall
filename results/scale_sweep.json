@@ -1,0 +1,293 @@
+{
+  "ts": "2026-12-29T05:18:41Z",
+  "results": [
+    {
+      "N": 50,
+      "rules": 10003,
+      "fabric_up_s": 3.12,
+      "rss_start_kb": 5552,
+      "policy_10k_apply_ms": 20.4,
+      "rss_after_10k_kb": 9164,
+      "allowed_pass": "9/9",
+      "deny_pass": "9/9",
+      "samples": [
+        {
+          "sb": 1,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 6,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 12,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 18,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 25,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 31,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 37,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 43,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 50,
+          "allow": true,
+          "deny": true
+        }
+      ],
+      "policy_effect_ms_coarse": 59.1,
+      "policy_effect_ok": true,
+      "burst_proxy": {
+        "n": 300,
+        "ok": 300,
+        "fail": 0,
+        "wall_s": 0.555,
+        "rps": 540.2,
+        "p50_ms": 18.02,
+        "p99_ms": 32.99
+      },
+      "direct_tcp_connect_p50_ms": 0.04,
+      "direct_tcp_connect_p99_ms": 0.27,
+      "egress_decisions": 320,
+      "dns_decisions": 10
+    },
+    {
+      "N": 100,
+      "rules": 10003,
+      "fabric_up_s": 6.62,
+      "rss_start_kb": 5480,
+      "policy_10k_apply_ms": 13.3,
+      "rss_after_10k_kb": 9252,
+      "allowed_pass": "9/9",
+      "deny_pass": "9/9",
+      "samples": [
+        {
+          "sb": 1,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 12,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 25,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 37,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 50,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 62,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 75,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 87,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 100,
+          "allow": true,
+          "deny": true
+        }
+      ],
+      "policy_effect_ms_coarse": 67.8,
+      "policy_effect_ok": true,
+      "burst_proxy": {
+        "n": 300,
+        "ok": 300,
+        "fail": 0,
+        "wall_s": 0.597,
+        "rps": 502.6,
+        "p50_ms": 18.65,
+        "p99_ms": 42.62
+      },
+      "direct_tcp_connect_p50_ms": 0.04,
+      "direct_tcp_connect_p99_ms": 0.56,
+      "egress_decisions": 320,
+      "dns_decisions": 10
+    },
+    {
+      "N": 200,
+      "rules": 10003,
+      "fabric_up_s": 13.18,
+      "rss_start_kb": 5636,
+      "policy_10k_apply_ms": 19.9,
+      "rss_after_10k_kb": 9320,
+      "allowed_pass": "9/9",
+      "deny_pass": "9/9",
+      "samples": [
+        {
+          "sb": 1,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 25,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 50,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 75,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 100,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 125,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 150,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 175,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 200,
+          "allow": true,
+          "deny": true
+        }
+      ],
+      "policy_effect_ms_coarse": 57.9,
+      "policy_effect_ok": true,
+      "burst_proxy": {
+        "n": 300,
+        "ok": 300,
+        "fail": 0,
+        "wall_s": 0.569,
+        "rps": 527.1,
+        "p50_ms": 17.95,
+        "p99_ms": 37.94
+      },
+      "direct_tcp_connect_p50_ms": 0.04,
+      "direct_tcp_connect_p99_ms": 0.46,
+      "egress_decisions": 320,
+      "dns_decisions": 10
+    },
+    {
+      "N": 400,
+      "rules": 10003,
+      "fabric_up_s": 27.36,
+      "rss_start_kb": 5372,
+      "policy_10k_apply_ms": 19.4,
+      "rss_after_10k_kb": 9012,
+      "allowed_pass": "9/9",
+      "deny_pass": "9/9",
+      "samples": [
+        {
+          "sb": 1,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 50,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 100,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 150,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 200,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 250,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 300,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 350,
+          "allow": true,
+          "deny": true
+        },
+        {
+          "sb": 400,
+          "allow": true,
+          "deny": true
+        }
+      ],
+      "policy_effect_ms_coarse": 94.3,
+      "policy_effect_ok": true,
+      "burst_proxy": {
+        "n": 300,
+        "ok": 300,
+        "fail": 0,
+        "wall_s": 0.549,
+        "rps": 546.5,
+        "p50_ms": 17.54,
+        "p99_ms": 37.52
+      },
+      "direct_tcp_connect_p50_ms": 0.04,
+      "direct_tcp_connect_p99_ms": 0.11,
+      "egress_decisions": 320,
+      "dns_decisions": 10
+    }
+  ]
+}

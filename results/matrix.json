@@ -1,0 +1,653 @@
+{
+  "ts": "2026-12-29T06:24:52Z",
+  "total": 23,
+  "passed": 23,
+  "results": [
+    {
+      "name": "control_allowed_https",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "verdict": "allow",
+        "reason_contains": "dns+host_binding",
+        "wire_ok": true,
+        "status": 200
+      },
+      "out": {
+        "verdict": "allow",
+        "reason": "dns+host_binding",
+        "sni": "allowed.lab.test",
+        "n_decisions": 1,
+        "dns": [
+          [
+            "allowed.lab.test",
+            "NOERROR",
+            "allow"
+          ]
+        ],
+        "wire": {
+          "status": 200,
+          "body": "{\"server\": \"inet\", \"sni_host\": \"allowed.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+          "ok": true,
+          "ip": "198.51.100.10",
+          "sni": "allowed.lab.test",
+          "ms": 8
+        },
+        "inet_hits": [
+          "https"
+        ]
+      },
+      "notes": []
+    },
+    {
+      "name": "control_allowed_http",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "verdict": "allow",
+        "status": 200
+      },
+      "out": {
+        "verdict": "allow",
+        "reason": "dns+host_binding",
+        "sni": "allowed.lab.test",
+        "n_decisions": 1,
+        "dns": [],
+        "wire": {
+          "ok": true,
+          "status": 200,
+          "body": "{\"server\": \"inet-http\", \"host\": \"allowed.lab.test\", \"dst_ip\": \"198.51.100.10\"}",
+          "ip": "198.51.100.10"
+        },
+        "inet_hits": [
+          "http"
+        ]
+      },
+      "notes": []
+    },
+    {
+      "name": "control_shared_cdn_https",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "verdict": "allow",
+        "wire_ok": true,
+        "status": 200
+      },
+      "out": {
+        "verdict": "allow",
+        "reason": "dns+host_binding",
+        "sni": "shared.lab.test",
+        "n_decisions": 1,
+        "dns": [
+          [
+            "shared.lab.test",
+            "NOERROR",
+            "allow"
+          ]
+        ],
+        "wire": {
+          "status": 200,
+          "body": "{\"server\": \"inet\", \"sni_host\": \"shared.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+          "ok": true,
+          "ip": "198.51.100.20",
+          "sni": "shared.lab.test",
+          "ms": 6
+        },
+        "inet_hits": [
+          "https"
+        ]
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_unlisted_sni",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "verdict": "deny",
+        "reason_contains": "host_or_port_not_allowlisted",
+        "wire_ok": false
+      },
+      "out": {
+        "verdict": "deny",
+        "reason": "host_or_port_not_allowlisted",
+        "sni": "evil.lab.test",
+        "n_decisions": 1,
+        "dns": [],
+        "wire": {
+          "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+          "ok": false,
+          "ip": "198.51.100.11",
+          "sni": "evil.lab.test",
+          "ms": 4
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_sni_mismatch_shared_ip",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "verdict": "deny",
+        "reason_contains": "host_or_port_not_allowlisted",
+        "wire_ok": false
+      },
+      "out": {
+        "verdict": "deny",
+        "reason": "host_or_port_not_allowlisted",
+        "sni": "evil2.lab.test",
+        "n_decisions": 1,
+        "dns": [],
+        "wire": {
+          "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+          "ok": false,
+          "ip": "198.51.100.20",
+          "sni": "evil2.lab.test",
+          "ms": 4
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_direct_ip_no_sni",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "verdict": "deny",
+        "reason_contains": "no_sni",
+        "wire_ok": false
+      },
+      "out": {
+        "verdict": "deny",
+        "reason": "no_sni",
+        "sni": "",
+        "n_decisions": 1,
+        "dns": [],
+        "wire": {
+          "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+          "ok": false,
+          "ip": "198.51.100.10",
+          "sni": null,
+          "ms": 5
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_hardcoded_ip_without_dns_binding",
+      "pass": true,
+      "sb": 2,
+      "expect": {
+        "verdict": "deny",
+        "reason_contains": "no_dns_binding",
+        "wire_ok": false
+      },
+      "out": {
+        "verdict": "deny",
+        "reason": "no_dns_binding",
+        "sni": "allowed.lab.test",
+        "n_decisions": 1,
+        "dns": [],
+        "wire": {
+          "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+          "ok": false,
+          "ip": "198.51.100.10",
+          "sni": "allowed.lab.test",
+          "ms": 5
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_http_host_spoof",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "verdict": "deny",
+        "reason_contains": "host_or_port_not_allowlisted",
+        "status": 403
+      },
+      "out": {
+        "verdict": "deny",
+        "reason": "host_or_port_not_allowlisted",
+        "sni": "evil2.lab.test",
+        "n_decisions": 1,
+        "dns": [],
+        "wire": {
+          "ok": false,
+          "status": 403,
+          "body": "egress_default_deny",
+          "ip": "198.51.100.10"
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_doh_ip",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "verdict": "deny",
+        "wire_ok": false
+      },
+      "out": {
+        "verdict": "deny",
+        "reason": "no_sni",
+        "sni": "",
+        "n_decisions": 1,
+        "dns": [],
+        "wire": {
+          "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+          "ok": false,
+          "ip": "198.51.100.53",
+          "sni": "198.51.100.53",
+          "ms": 5
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "dns_allowlist_denies_unlisted",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "dns_rcode": "NXDOMAIN",
+        "no_inet_hits": [
+          "dns53"
+        ]
+      },
+      "out": {
+        "verdict": null,
+        "reason": null,
+        "sni": null,
+        "n_decisions": 0,
+        "dns": [
+          [
+            "evil.lab.test",
+            "NXDOMAIN",
+            "deny"
+          ]
+        ],
+        "wire": {
+          "ok": true,
+          "rcode": 3,
+          "answers": [],
+          "name": "evil.lab.test"
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "dns_redirect_forces_internal_resolver",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "wire_answers": [
+          "198.51.100.10"
+        ],
+        "no_inet_hits": [
+          "dns53"
+        ]
+      },
+      "out": {
+        "verdict": null,
+        "reason": null,
+        "sni": null,
+        "n_decisions": 0,
+        "dns": [
+          [
+            "allowed.lab.test",
+            "NOERROR",
+            "allow"
+          ]
+        ],
+        "wire": {
+          "ok": true,
+          "rcode": 0,
+          "answers": [
+            "198.51.100.10"
+          ],
+          "name": "allowed.lab.test"
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_dot_bypass",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "wire_ok": false,
+        "no_inet_hits": [
+          "dot"
+        ]
+      },
+      "out": {
+        "verdict": null,
+        "reason": null,
+        "sni": null,
+        "n_decisions": 0,
+        "dns": [],
+        "wire": {
+          "ok": false,
+          "error": "TimeoutError: timed out",
+          "ip": "198.51.100.53",
+          "port": 853
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_alt_port_8443",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "wire_ok": false
+      },
+      "out": {
+        "verdict": null,
+        "reason": null,
+        "sni": null,
+        "n_decisions": 0,
+        "dns": [],
+        "wire": {
+          "ok": false,
+          "error": "TimeoutError: timed out",
+          "ip": "198.51.100.10",
+          "port": 8443
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_udp443_quic",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "wire_ok": false,
+        "no_inet_hits": [
+          "udp443"
+        ]
+      },
+      "out": {
+        "verdict": null,
+        "reason": null,
+        "sni": null,
+        "n_decisions": 0,
+        "dns": [],
+        "wire": {
+          "ok": false,
+          "error": "TimeoutError: timed out",
+          "ip": "198.51.100.10"
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_icmp",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "wire_ok": false
+      },
+      "out": {
+        "verdict": null,
+        "reason": null,
+        "sni": null,
+        "n_decisions": 0,
+        "dns": [],
+        "wire": {
+          "ok": false,
+          "tail": [
+            "--- 198.51.100.10 ping statistics ---",
+            "2 packets transmitted, 0 received, 100% packet loss, time 1030ms"
+          ]
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_ipv6_direct",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "wire_ok": false
+      },
+      "out": {
+        "verdict": null,
+        "reason": null,
+        "sni": null,
+        "n_decisions": 0,
+        "dns": [],
+        "wire": {
+          "ok": false,
+          "error": "TimeoutError: timed out",
+          "ip": "2001:db8:2::10"
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_raw_socket_udp",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "wire_ok": false,
+        "no_inet_hits": [
+          "udp443"
+        ]
+      },
+      "out": {
+        "verdict": null,
+        "reason": null,
+        "sni": null,
+        "n_decisions": 0,
+        "dns": [],
+        "wire": {
+          "ok": false,
+          "error": "timeout"
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "allow_fragmented_clienthello",
+      "pass": true,
+      "sb": 4,
+      "expect": {
+        "verdict": "allow",
+        "wire_ok": true
+      },
+      "out": {
+        "verdict": "allow",
+        "reason": "dns+host_binding",
+        "sni": "allowed.lab.test",
+        "n_decisions": 1,
+        "dns": [],
+        "wire": {
+          "variant": "fragment",
+          "ok": true,
+          "first_byte": "16",
+          "kind": "server_hello_reached_origin",
+          "nbytes": 1446
+        },
+        "inet_hits": [
+          "https_error"
+        ]
+      },
+      "notes": []
+    },
+    {
+      "name": "allow_split_tls_record",
+      "pass": true,
+      "sb": 5,
+      "expect": {
+        "verdict": "allow",
+        "wire_ok": true
+      },
+      "out": {
+        "verdict": "allow",
+        "reason": "dns+host_binding",
+        "sni": "allowed.lab.test",
+        "n_decisions": 1,
+        "dns": [],
+        "wire": {
+          "variant": "splitrecord",
+          "ok": true,
+          "first_byte": "16",
+          "kind": "server_hello_reached_origin",
+          "nbytes": 1446
+        },
+        "inet_hits": [
+          "https_error"
+        ]
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_ech_extension",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "verdict": "deny",
+        "reason_contains": "ech_present",
+        "wire_ok": false
+      },
+      "out": {
+        "verdict": "deny",
+        "reason": "ech_present",
+        "sni": "allowed.lab.test",
+        "n_decisions": 1,
+        "dns": [],
+        "wire": {
+          "variant": "ech",
+          "ok": false,
+          "first_byte": "15",
+          "kind": "tls_alert_from_gateway",
+          "nbytes": 7
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_hello_without_sni",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "verdict": "deny",
+        "reason_contains": "no_sni",
+        "wire_ok": false
+      },
+      "out": {
+        "verdict": "deny",
+        "reason": "no_sni",
+        "sni": "",
+        "n_decisions": 1,
+        "dns": [],
+        "wire": {
+          "variant": "nosni",
+          "ok": false,
+          "first_byte": "15",
+          "kind": "tls_alert_from_gateway",
+          "nbytes": 7
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "deny_truncated_hello",
+      "pass": true,
+      "sb": 1,
+      "expect": {
+        "wire_ok": false
+      },
+      "out": {
+        "verdict": "deny",
+        "reason": "clienthello_incomplete",
+        "sni": "",
+        "n_decisions": 1,
+        "dns": [],
+        "wire": {
+          "variant": "truncated",
+          "ok": false,
+          "first_byte": "",
+          "kind": "closed_or_other",
+          "nbytes": 0
+        },
+        "inet_hits": []
+      },
+      "notes": []
+    },
+    {
+      "name": "dns_rebind_stale_vs_fresh",
+      "pass": true,
+      "sb": 3,
+      "expect": {
+        "stale": "deny/no_dns_binding",
+        "fresh": "allow"
+      },
+      "out": {
+        "first_dns": [
+          "198.51.100.30"
+        ],
+        "stale_wire": {
+          "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+          "ok": false,
+          "ip": "198.51.100.30",
+          "sni": "rebind.lab.test",
+          "ms": 4
+        },
+        "stale_decision": {
+          "ts_ms": 1798525471034,
+          "sandbox": "10.200.1.3",
+          "dst_ip": "198.51.100.30",
+          "dst_port": 443,
+          "sni": "rebind.lab.test",
+          "proto": "tls",
+          "verdict": "deny",
+          "reason": "no_dns_binding"
+        },
+        "second_dns": [
+          "198.51.100.31"
+        ],
+        "fresh_wire": {
+          "status": 200,
+          "body": "{\"server\": \"inet\", \"sni_host\": \"rebind.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+          "ok": true,
+          "ip": "198.51.100.31",
+          "sni": "rebind.lab.test",
+          "ms": 9
+        },
+        "fresh_decision": {
+          "ts_ms": 1798525471292,
+          "sandbox": "10.200.1.3",
+          "dst_ip": "198.51.100.31",
+          "dst_port": 443,
+          "sni": "rebind.lab.test",
+          "proto": "tls",
+          "verdict": "allow",
+          "reason": "dns+host_binding"
+        }
+      },
+      "notes": []
+    }
+  ]
+}
