@@ -32,7 +32,8 @@ raw sockets, alternate ports, DoT/DoH, QUIC/UDP-443, ICMP are all denied.
 | `scripts/k8s_egress_setup.sh`, `tests/k8s_test.py`, `k8s/apps.yaml` | multi-node k3s pod egress policy test |
 | `scripts/multinode_fabric.sh`, `scripts/vxlan_fabric.sh` | cross-host sandbox fabric scripts |
 | `tests/adversarial_loop.py`, `configs/egressd_lab_*.json`, `bench/` | red/blue adversarial loop + published agent-egress-bench ssrf-bypass corpus |
-| `results/*.json`, `docs/results.md`, `docs/adversarial-loop.md` | measured results |
+| `sdn/main.go`, `scripts/sdn_start.sh`, `scripts/sdn_run_all.sh`, `scripts/sdn_scale_all.sh`, `tests/sdn_test.py`, `tests/sdn_scale.py` | SDN control plane + multi-tenant overlay (identity directory, intent → nftables ACLs, service VIPs, WireGuard L3, egress via egressd) |
+| `results/*.json`, `docs/results.md`, `docs/adversarial-loop.md`, `docs/sdn.md` | measured results |
 
 ## Rerun (from the Mac, boxd CLI signed in)
 
@@ -100,6 +101,26 @@ See [docs/results.md](docs/results.md). Headline numbers from 2026-12-29:
 ```bash
 # on egress-a, as root (one command; reuses the lab fabric)
 sudo -E env REPO=$PWD bash scripts/run_loop.sh
+```
+
+## SDN control plane + virtual network
+
+See [docs/sdn.md](docs/sdn.md). Headline numbers from 2026-12-29:
+
+- Functional suite: **20/20** checks (`results/sdn_suite.json`) — identity→location directory, declarative
+  tenant/segment/reachability/service intent compiled per node into nftables, same-tenant allow,
+  cross-tenant deny, declared reachability allow/deny, service VIP DNAT to a cross-node backend,
+  egress via egressd, relocation, controller restart and stale-state reconciliation.
+- Policy-change install latency: p50 **56.9 ms** at 6 endpoints, **57.8 ms** at 240 endpoints; relocation
+  API round trip 129 ms; 240 endpoints provisioned in one push in 7.6 s (120 per node, 26 nft lines).
+- Isolation at 240 endpoints (4 tenants × 60): cross-tenant blocked 20/20, same-tenant 20/20.
+
+```bash
+# egress-b: keep the peer agent's boxd session open
+boxd machine exec egress-b -- 'sudo bash /home/boxd/egress/repo/boxd-egress-testbed/scripts/sdn_b_session.sh 300'
+# egress-a: suite, then scale sweep
+boxd machine exec egress-a -- 'cd /home/boxd/egress/repo/boxd-egress-testbed && sudo -E env REPO=$PWD bash scripts/sdn_run_all.sh'
+boxd machine exec egress-a -- 'cd /home/boxd/egress/repo/boxd-egress-testbed && sudo -E env REPO=$PWD bash scripts/sdn_scale_all.sh'
 ```
 
 ## Caveats

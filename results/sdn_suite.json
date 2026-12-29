@@ -1,0 +1,251 @@
+{
+  "ts": "2026-12-29T12:06:18Z",
+  "tests": [
+    {
+      "name": "intent_apply",
+      "pass": true,
+      "detail": {
+        "install_ms": 54,
+        "version": 1
+      }
+    },
+    {
+      "name": "identities_registered",
+      "pass": true,
+      "detail": {
+        "acme:web-1": "10.200.10.2",
+        "acme:web-2": "10.201.10.2",
+        "acme:web-3": "10.200.10.3",
+        "beta:app-1": "10.200.11.2",
+        "beta:app-2": "10.201.11.2",
+        "shared:db-1": "10.201.12.2"
+      }
+    },
+    {
+      "name": "directory_lookup",
+      "pass": true,
+      "detail": {
+        "id": "acme:web-2",
+        "tenant": "acme",
+        "node": "egress-b",
+        "segment": "seg-10",
+        "ip": "10.201.10.2",
+        "mac": "",
+        "netns": "sdn-acme-web-2",
+        "veth": "vs002",
+        "peer": "vp002"
+      }
+    },
+    {
+      "name": "same_tenant_cross_node_allow",
+      "pass": true,
+      "detail": "10.201.10.2"
+    },
+    {
+      "name": "same_tenant_same_node_allow",
+      "pass": true,
+      "detail": "10.200.10.3"
+    },
+    {
+      "name": "cross_tenant_deny_acme_to_beta",
+      "pass": true,
+      "detail": {
+        "dst": "10.201.11.2"
+      }
+    },
+    {
+      "name": "cross_tenant_deny_beta_to_acme",
+      "pass": true,
+      "detail": {
+        "dst": "10.201.10.2"
+      }
+    },
+    {
+      "name": "cross_tenant_deny_beta_to_shared",
+      "pass": true,
+      "detail": "timeout"
+    },
+    {
+      "name": "reachability_allow_acme_to_shared_5432",
+      "pass": true,
+      "detail": "DBOK"
+    },
+    {
+      "name": "reachability_deny_other_port",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "service_vip_dnat_to_cross_node_backend",
+      "pass": true,
+      "detail": "DBOK"
+    },
+    {
+      "name": "egress_allowed_https_via_egressd",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "body": "{\"server\": \"inet\", \"sni_host\": \"allowed.lab.test\", \"req_host\": \"allowed.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+        "ok": true,
+        "ip": "198.51.100.10",
+        "sni": "allowed.lab.test",
+        "ms": 7
+      }
+    },
+    {
+      "name": "egress_denied_unlisted",
+      "pass": true,
+      "detail": {
+        "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+        "ok": false,
+        "ip": "198.51.100.11",
+        "sni": "evil.lab.test",
+        "ms": 4
+      }
+    },
+    {
+      "name": "egress_denied_no_sni",
+      "pass": true,
+      "detail": {
+        "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+        "ok": false,
+        "ip": "198.51.100.10",
+        "sni": null,
+        "ms": 4
+      }
+    },
+    {
+      "name": "egress_denied_for_tenant_without_allowlist",
+      "pass": true,
+      "detail": {
+        "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+        "ok": false,
+        "ip": "198.51.100.10",
+        "sni": "allowed.lab.test",
+        "ms": 4
+      }
+    },
+    {
+      "name": "policy_change_install_latency",
+      "pass": true,
+      "detail": {
+        "p50_ms": 56.9,
+        "p99_ms": 67.8,
+        "min_ms": 44.8,
+        "max_ms": 67.8,
+        "effect_matches_every_time": true
+      }
+    },
+    {
+      "name": "relocation_preserves_connectivity_and_withdraws_old",
+      "pass": true,
+      "detail": {
+        "relocate_api_ms": 128.8,
+        "install_ms": 127,
+        "old_ip": "10.201.10.2",
+        "new_ip": "10.200.10.4",
+        "directory_node": "egress-a",
+        "connectivity_after": true,
+        "old_ip_dead": true,
+        "b_endpoints_after": 2
+      }
+    },
+    {
+      "name": "service_still_works_after_relocation",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "controller_restart_restores_directory_and_reconciles",
+      "pass": true,
+      "detail": {
+        "up": true,
+        "ids": 6,
+        "st_before": {
+          "identities": 6,
+          "last_install_ms": 127,
+          "nodes": {
+            "egress-a": {
+              "node": "egress-a",
+              "version": 28,
+              "applied_at_ms": 1798546004105,
+              "endpoints": 4,
+              "rule_lines": 24,
+              "egressd_ok": true,
+              "last_apply_ms": 127
+            },
+            "egress-b": {
+              "node": "egress-b",
+              "version": 28,
+              "applied_at_ms": 1798546004046,
+              "endpoints": 2,
+              "rule_lines": 24,
+              "egressd_ok": true,
+              "last_apply_ms": 67
+            }
+          },
+          "version": 28
+        },
+        "st_after": {
+          "identities": 6,
+          "last_install_ms": 53,
+          "nodes": {
+            "egress-a": {
+              "node": "egress-a",
+              "version": 28,
+              "applied_at_ms": 1798546006708,
+              "endpoints": 4,
+              "rule_lines": 24,
+              "egressd_ok": true,
+              "last_apply_ms": 49
+            },
+            "egress-b": {
+              "node": "egress-b",
+              "version": 28,
+              "applied_at_ms": 1798546006711,
+              "endpoints": 2,
+              "rule_lines": 24,
+              "egressd_ok": true,
+              "last_apply_ms": 51
+            }
+          },
+          "version": 28
+        }
+      }
+    },
+    {
+      "name": "stale_state_reconciled_on_restart",
+      "pass": true,
+      "detail": {
+        "drift_detected": true,
+        "restored": true,
+        "isolation_ok": true,
+        "same_tenant_ok": true
+      }
+    }
+  ],
+  "policy_change_latency_ms": [
+    44.78311538696289,
+    46.874046325683594,
+    47.38354682922363,
+    49.837350845336914,
+    50.68778991699219,
+    53.10487747192383,
+    53.354740142822266,
+    53.71379852294922,
+    54.41093444824219,
+    56.85281753540039,
+    56.89597129821777,
+    58.072805404663086,
+    58.1974983215332,
+    58.768510818481445,
+    59.86785888671875,
+    60.76478958129883,
+    64.99242782592773,
+    66.74551963806152,
+    67.59524345397949,
+    67.84248352050781
+  ],
+  "passed": 20,
+  "total": 20
+}
