@@ -66,7 +66,7 @@ def main():
     tenants = [f"t{i}" for i in range(TENANTS)]
     segments = {t: {"base": 30 + i, "vni": 200 + i} for i, t in enumerate(tenants)}
     intent = {"tenants": tenants, "segments": segments, "reachability": [], "services": [],
-              "egress": {t: [] for t in tenants}}
+              "egress": {t: [] for t in tenants}, "backend": os.environ.get("SDN_BACKEND", "nftables")}
     r = http("PUT", "/intent", intent)
     res["intent_apply_ms"] = r.get("install_ms")
 

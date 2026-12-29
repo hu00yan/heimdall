@@ -104,6 +104,7 @@ def main():
 
     # ---------- intent + identities ----------
     intent = {
+        "backend": os.environ.get("SDN_BACKEND", "nftables"),
         "tenants": ["acme", "beta", "shared"],
         "segments": {"acme": {"base": 10, "vni": 101}, "beta": {"base": 11, "vni": 102}, "shared": {"base": 12, "vni": 103}},
         "reachability": [{"from": "acme", "to": "shared", "ports": [5432]}],
@@ -148,6 +149,22 @@ def main():
     record("cross_tenant_deny_beta_to_shared", tcp_class("sdn-beta-app-1", ips["shared:db-1"], 5432) == "timeout",
            tcp_class("sdn-beta-app-1", ips["shared:db-1"], 5432))
 
+    # ---------- per-link partition: drop the WireGuard transport, overlay splits ----------
+    sh(["iptables", "-I", "OUTPUT", "-p", "udp", "--dport", "51820", "-j", "DROP"])
+    sh(["iptables", "-I", "INPUT", "-p", "udp", "--sport", "51820", "-j", "DROP"])
+    time.sleep(0.3)
+    cross_part = ping_ok("sdn-acme-web-1", ips["acme:web-2"])
+    local_part = ping_ok("sdn-acme-web-1", ips["acme:web-3"])
+    iso_part = not ping_ok("sdn-acme-web-1", ips["beta:app-1"])
+    sh(["iptables", "-D", "OUTPUT", "-p", "udp", "--dport", "51820", "-j", "DROP"])
+    sh(["iptables", "-D", "INPUT", "-p", "udp", "--sport", "51820", "-j", "DROP"])
+    time.sleep(0.5)
+    cross_back = ping_ok("sdn-acme-web-1", ips["acme:web-2"])
+    record("link_partition_isolates_overlay",
+           (not cross_part) and local_part and iso_part and cross_back,
+           {"cross_node_before": cross_part, "same_node_during": local_part, "isolation_during": iso_part,
+            "cross_node_after": cross_back})
+
     # ---------- declarative reachability + service VIP ----------
     rr = tcp_read("sdn-acme-web-1", ips["shared:db-1"], 5432)
     record("reachability_allow_acme_to_shared_5432", rr == "DBOK", rr)
@@ -164,6 +181,19 @@ def main():
     record("egress_denied_no_sni", n.get("status") != 200, n)
     b1 = probe_ns("sdn-beta-app-1", "https", "--host", "allowed.lab.test", "--cafile", CA)
     record("egress_denied_for_tenant_without_allowlist", b1.get("status") != 200, b1)
+
+    # ---------- dataplane overhead probe (same working set, both backends) ----------
+    pings = in_ns("sdn-acme-web-1", ["ping", "-c", "10", "-i", "0.2", "-W", "1", ips["acme:web-2"]], timeout=15)
+    rtt = None
+    for ln in pings.stdout.splitlines():
+        if "rtt min/avg/max" in ln or "round-trip" in ln:
+            try:
+                rtt = float(ln.split("=")[1].split("/")[1])
+            except Exception:
+                pass
+    tp = in_ns("sdn-acme-web-1", ["python3", "-c",
+                                   "import socket,time\nt=[]\nfor i in range(30):\n s=time.time()\n c=socket.create_connection(('" + ips["shared:db-1"] + "',5432),timeout=3)\n c.recv(32)\n c.close()\n t.append((time.time()-s)*1000)\nt.sort()\nprint(round(t[len(t)//2],2), round(sum(t)/len(t),2))"], timeout=30)
+    res["overhead"] = {"ping_rtt_avg_ms": rtt, "tcp_median_ms": tp.stdout.strip()}
 
     # ---------- policy change -> install latency ----------
     latencies = []
@@ -242,6 +272,15 @@ def main():
     same_ok = ping_ok("sdn-acme-web-1", new_ip)
     record("stale_state_reconciled_on_restart", drift and restored and iso_ok and same_ok,
            {"drift_detected": drift, "restored": restored, "isolation_ok": iso_ok, "same_tenant_ok": same_ok})
+
+    stats = {}
+    for name, url in (("egress-a", "http://127.0.0.1:8091/stats"), ("egress-b", "http://10.35.55.243:8091/stats")):
+        try:
+            with urllib.request.urlopen(url, timeout=5) as r:
+                stats[name] = json.loads(r.read())
+        except Exception as e:  # noqa: BLE001
+            stats[name] = {"error": str(e)}
+    res["agent_stats"] = stats
 
     nsrun(dbloc["node"], dbns, ["pkill", "-f", "DBOK"])
     passed = sum(1 for t in res["tests"] if t["pass"])

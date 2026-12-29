@@ -46,11 +46,12 @@ type EgressRule struct {
 }
 
 type Intent struct {
-	Tenants      []string                    `json:"tenants"`
-	Segments     map[string]Segment          `json:"segments"`
-	Reachability []ReachRule                 `json:"reachability"`
-	Services     []ServiceDef                `json:"services"`
-	Egress       map[string][]EgressRule     `json:"egress"`
+	Tenants      []string                `json:"tenants"`
+	Segments     map[string]Segment      `json:"segments"`
+	Reachability []ReachRule             `json:"reachability"`
+	Services     []ServiceDef            `json:"services"`
+	Egress       map[string][]EgressRule `json:"egress"`
+	Backend      string                  `json:"backend"` // nftables (default) | ebpf
 }
 
 type Identity struct {
@@ -72,6 +73,13 @@ type EndpointSpec struct {
 	Netns  string `json:"netns"`
 	Veth   string `json:"veth"`
 	Peer   string `json:"peer"`
+	Num    uint32 `json:"num"` // eBPF identity number (local to the node)
+}
+
+type EbpAllow struct {
+	ID   uint32 `json:"id"`
+	Dst  string `json:"dst"`
+	Port uint32 `json:"port"` // 0 = any
 }
 
 type ServiceCompiled struct {
@@ -83,24 +91,28 @@ type ServiceCompiled struct {
 }
 
 type NodeState struct {
-	Version       int64                      `json:"version"`
-	Node          string                     `json:"node"`
-	BridgeCIDR    string                     `json:"bridge_cidr"`
-	BridgeIP      string                     `json:"bridge_ip"`
-	Endpoints     []EndpointSpec             `json:"endpoints"`
-	LocalSubnets  map[string]string          `json:"local_subnets"`   // tenant -> local /24
-	TenantSubnets map[string][]string        `json:"tenant_subnets"`  // tenant -> all /24s
-	AllSubnets    []string                   `json:"all_subnets"`
-	AclAccept     []string                   `json:"acl_accept"`       // nft rule fragments for fwd chain
-	Services      []ServiceCompiled          `json:"services"`
-	Egress        map[string][]EgressRule    `json:"egress"`          // tenant -> rules
-	EndpointIPs   map[string]string          `json:"endpoint_ips"`    // ip -> tenant
+	Version       int64                   `json:"version"`
+	Node          string                  `json:"node"`
+	BridgeCIDR    string                  `json:"bridge_cidr"`
+	BridgeIP      string                  `json:"bridge_ip"`
+	Endpoints     []EndpointSpec          `json:"endpoints"`
+	LocalSubnets  map[string]string       `json:"local_subnets"`  // tenant -> local /24
+	TenantSubnets map[string][]string     `json:"tenant_subnets"` // tenant -> all /24s
+	AllSubnets    []string                `json:"all_subnets"`
+	AclAccept     []string                `json:"acl_accept"` // nft rule fragments for fwd chain
+	Services      []ServiceCompiled       `json:"services"`
+	Egress        map[string][]EgressRule `json:"egress"`       // tenant -> rules
+	EndpointIPs   map[string]string       `json:"endpoint_ips"` // ip -> tenant
+	Backend       string                  `json:"backend"`
+	GwIP          string                  `json:"gw_ip"`
+	EbpAllows     []EbpAllow              `json:"ebp_allows"`
+	EbpEgress     map[uint32]uint32       `json:"ebp_egress"` // identity num -> egress mask (bit0 :80, bit1 :443)
 }
 
 type NodeInfo struct {
 	Name   string `json:"name"`
 	Addr   string `json:"addr"`
-	Base   string `json:"base"` // 10.210
+	Base   string `json:"base"`   // 10.210
 	Bridge string `json:"bridge"` // 10.210.0.1/16
 }
 
@@ -112,13 +124,13 @@ type PersistState struct {
 }
 
 type NodeStatus struct {
-	Node          string `json:"node"`
-	Version       int64  `json:"version"`
-	AppliedAtMS   int64  `json:"applied_at_ms"`
-	Endpoints     int    `json:"endpoints"`
-	RuleLines     int    `json:"rule_lines"`
-	EgressdOK     bool   `json:"egressd_ok"`
-	LastApplyMS   int64  `json:"last_apply_ms"`
+	Node        string `json:"node"`
+	Version     int64  `json:"version"`
+	AppliedAtMS int64  `json:"applied_at_ms"`
+	Endpoints   int    `json:"endpoints"`
+	RuleLines   int    `json:"rule_lines"`
+	EgressdOK   bool   `json:"egressd_ok"`
+	LastApplyMS int64  `json:"last_apply_ms"`
 }
 
 // ---------------- helpers ----------------
@@ -179,6 +191,8 @@ type Agent struct {
 	peerSeq    int
 	newVersion bool
 	vipRoutes  map[string]bool
+	ebp        *ebpfBackend
+	bpfObj     string
 }
 
 func (a *Agent) ensureBridge(ns NodeState) {
@@ -298,13 +312,15 @@ func (a *Agent) buildNft(ns NodeState) string {
 		b.WriteString(fmt.Sprintf("    iifname \"br-sdn\" ip saddr %s meta l4proto tcp tcp dport 53 redirect to :5353\n", subnet))
 		b.WriteString(fmt.Sprintf("    iifname \"br-sdn\" ip saddr %s%s meta l4proto tcp tcp dport { 80, 443 } redirect to :15000\n", subnet, notIntra))
 	}
-	b.WriteString("  }\n  chain fwdfilter {\n    type filter hook forward priority filter; policy accept;\n")
-	b.WriteString("    ct state { established, related } counter accept\n")
-	for _, line := range ns.AclAccept {
-		b.WriteString("    " + line + "\n")
-	}
-	if len(ns.AllSubnets) > 0 {
-		b.WriteString(fmt.Sprintf("    ip saddr { %s } counter drop\n", strings.Join(ns.AllSubnets, ", ")))
+	if ns.Backend != "ebpf" {
+		b.WriteString("  }\n  chain fwdfilter {\n    type filter hook forward priority filter; policy accept;\n")
+		b.WriteString("    ct state { established, related } counter accept\n")
+		for _, line := range ns.AclAccept {
+			b.WriteString("    " + line + "\n")
+		}
+		if len(ns.AllSubnets) > 0 {
+			b.WriteString(fmt.Sprintf("    ip saddr { %s } counter drop\n", strings.Join(ns.AllSubnets, ", ")))
+		}
 	}
 	b.WriteString("  }\n}\n")
 	return b.String()
@@ -361,6 +377,21 @@ func (a *Agent) apply(ns NodeState) (NodeStatus, error) {
 			}
 		}
 	}
+	if ns.Backend == "ebpf" {
+		if a.ebp == nil {
+			b, err := newEbpfBackend(a.bpfObj)
+			if err != nil {
+				return NodeStatus{Node: a.node}, fmt.Errorf("ebpf load: %v", err)
+			}
+			a.ebp = b
+		}
+		if err := a.ebp.reconcile(ns); err != nil {
+			return NodeStatus{Node: a.node}, fmt.Errorf("ebpf reconcile: %v", err)
+		}
+	} else if a.ebp != nil {
+		a.ebp.close()
+		a.ebp = nil
+	}
 	// nft
 	nft := a.buildNft(ns)
 	runCmd("nft", "delete", "table", "ip", "sdn")
@@ -395,7 +426,7 @@ func (a *Agent) statusLocked() NodeStatus {
 }
 
 func runAgent(node, addr, listen, repo string) {
-	a := &Agent{node: node, repo: repo, endpoints: map[string]EndpointSpec{}}
+	a := &Agent{node: node, repo: repo, endpoints: map[string]EndpointSpec{}, bpfObj: filepath.Join(repo, "sdn", "sdn_tc.o")}
 	if err := a.ensureEgressd(); err != nil {
 		log.Printf("egressd start: %v", err)
 	}
@@ -419,6 +450,16 @@ func runAgent(node, addr, listen, repo string) {
 		jsonOut(w, a.statusLocked())
 	})
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) { fmt.Fprintln(w, "ok") })
+	mux.HandleFunc("/stats", func(w http.ResponseWriter, r *http.Request) {
+		a.mu.Lock()
+		ebp := a.ebp
+		a.mu.Unlock()
+		if ebp == nil {
+			jsonOut(w, map[string]any{"backend": "nftables", "counters": map[string]any{}})
+			return
+		}
+		jsonOut(w, map[string]any{"backend": "ebpf", "counters": ebp.readStats(), "info": ebp.info()})
+	})
 	// test/workload hook: run a command inside one of this node's endpoint netns
 	mux.HandleFunc("/nsrun", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
@@ -558,6 +599,100 @@ func (c *Controller) compile(node string) NodeState {
 			tp = svc.Port
 		}
 		ns.Services = append(ns.Services, ServiceCompiled{Name: svc.Name, VIP: svc.VIP, Port: svc.Port, BackendIP: be, TargetPort: tp})
+	}
+	ns.Backend = c.state.Intent.Backend
+	if ns.Backend == "" {
+		ns.Backend = "nftables"
+	}
+	if ns.Backend == "ebpf" {
+		gw := strings.Split(ns.BridgeCIDR, "/")[0]
+		ns.GwIP = gw
+		ns.EbpEgress = map[uint32]uint32{}
+		seen := map[string]bool{}
+		add := func(num uint32, ip string, port uint32) {
+			if ip == "" {
+				return
+			}
+			k := fmt.Sprintf("%d|%s|%d", num, ip, port)
+			if seen[k] {
+				return
+			}
+			seen[k] = true
+			ns.EbpAllows = append(ns.EbpAllows, EbpAllow{ID: num, Dst: ip, Port: port})
+		}
+		for i := range ns.Endpoints {
+			ns.Endpoints[i].Num = uint32(i + 1)
+		}
+		for _, ep := range ns.Endpoints {
+			for _, other := range c.state.Identities {
+				if other.Tenant == ep.Tenant {
+					add(ep.Num, other.IP, 0)
+				}
+			}
+			for _, r := range c.state.Intent.Reachability {
+				if r.From != ep.Tenant {
+					continue
+				}
+				for _, other := range c.state.Identities {
+					if other.Tenant != r.To {
+						continue
+					}
+					for _, p := range r.Ports {
+						add(ep.Num, other.IP, uint32(p))
+					}
+				}
+			}
+			add(ep.Num, gw, 53)
+			// replies: this endpoint answers on a port it is allowed to be reached on
+			for _, r := range c.state.Intent.Reachability {
+				if r.To != ep.Tenant {
+					continue
+				}
+				for _, other := range c.state.Identities {
+					if other.Tenant != r.From {
+						continue
+					}
+					for _, p := range r.Ports {
+						add(ep.Num, other.IP, uint32(p)|0x80000000)
+					}
+				}
+			}
+			// service VIPs are reachable from any identity that may reach the service tenant
+			for _, svc := range c.state.Intent.Services {
+				add(ep.Num, svc.VIP, uint32(svc.Port))
+				isBackend := false
+				for _, b := range svc.Backends {
+					if b == ep.ID {
+						isBackend = true
+					}
+				}
+				if !isBackend {
+					continue
+				}
+				tp := svc.TargetPort
+				if tp == 0 {
+					tp = svc.Port
+				}
+				for _, other := range c.state.Identities {
+					if other.Tenant == svc.Tenant {
+						continue
+					}
+					add(ep.Num, other.IP, uint32(tp)|0x80000000)
+				}
+			}
+			var mask uint32
+			for _, rule := range c.state.Intent.Egress[ep.Tenant] {
+				for _, p := range rule.Ports {
+					switch p {
+					case 80:
+						mask |= 1
+					case 443:
+						mask |= 2
+					}
+				}
+			}
+			ns.EbpEgress[ep.Num] = mask
+		}
 	}
 	return ns
 }

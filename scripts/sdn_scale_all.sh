@@ -14,7 +14,7 @@ sleep 0.5
 sudo bash scripts/sdn_start.sh controller "$NODES"
 sleep 1
 curl -s -m 3 http://127.0.0.1:8090/status; echo
-sudo -E env REPO="$REPO" python3 tests/sdn_scale.py
+sudo -E env REPO="$REPO" SDN_BACKEND="${SDN_BACKEND:-nftables}" python3 tests/sdn_scale.py
 RC=$?
 sudo pkill -f "sdnbin --mode" 2>/dev/null || true
 exit $RC
