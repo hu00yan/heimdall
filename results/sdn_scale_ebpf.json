@@ -1,0 +1,66 @@
+{
+  "ts": "2026-12-29T21:33:04Z",
+  "tenants": 4,
+  "endpoints_per_tenant": 60,
+  "intent_apply_ms": 173,
+  "register_all_ms": 204.8,
+  "push_all_install_ms": 10185.2,
+  "push_all_reported_ms": 10184,
+  "endpoints_total": 240,
+  "nodes": {
+    "egress-a": {
+      "endpoints": 120,
+      "rule_lines": 17,
+      "last_apply_ms": 10166
+    },
+    "egress-b": {
+      "endpoints": 120,
+      "rule_lines": 17,
+      "last_apply_ms": 10136
+    }
+  },
+  "same_tenant_ping_ok": "20/20",
+  "same_tenant_failures": [],
+  "cross_tenant_blocked": "20/20",
+  "policy_change_ms": {
+    "p50": 479.5,
+    "p99": 605.4,
+    "min": 379.2,
+    "max": 605.4,
+    "samples": 20
+  },
+  "policy_change_latency_ms": [
+    379.2,
+    397.6,
+    411.2,
+    420.6,
+    424.5,
+    427.3,
+    428.0,
+    432.2,
+    453.5,
+    471.9,
+    479.5,
+    483.5,
+    493.7,
+    497.1,
+    510.1,
+    524.8,
+    529.4,
+    538.2,
+    544.7,
+    605.4
+  ],
+  "nodes_after": {
+    "egress-a": {
+      "endpoints": 120,
+      "rule_lines": 17,
+      "last_apply_ms": 406
+    },
+    "egress-b": {
+      "endpoints": 120,
+      "rule_lines": 17,
+      "last_apply_ms": 397
+    }
+  }
+}

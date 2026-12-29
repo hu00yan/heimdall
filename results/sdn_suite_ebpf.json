@@ -1,0 +1,297 @@
+{
+  "ts": "2026-12-29T21:26:58Z",
+  "tests": [
+    {
+      "name": "intent_apply",
+      "pass": true,
+      "detail": {
+        "install_ms": 208,
+        "version": 1
+      }
+    },
+    {
+      "name": "identities_registered",
+      "pass": true,
+      "detail": {
+        "acme:web-1": "10.210.10.2",
+        "acme:web-2": "10.211.10.2",
+        "acme:web-3": "10.210.10.3",
+        "beta:app-1": "10.210.11.2",
+        "beta:app-2": "10.211.11.2",
+        "shared:db-1": "10.211.12.2"
+      }
+    },
+    {
+      "name": "directory_lookup",
+      "pass": true,
+      "detail": {
+        "id": "acme:web-2",
+        "tenant": "acme",
+        "node": "egress-b",
+        "segment": "seg-10",
+        "ip": "10.211.10.2",
+        "mac": "",
+        "netns": "sdn-acme-web-2",
+        "veth": "vs002",
+        "peer": "vp002"
+      }
+    },
+    {
+      "name": "same_tenant_cross_node_allow",
+      "pass": true,
+      "detail": "10.211.10.2"
+    },
+    {
+      "name": "same_tenant_same_node_allow",
+      "pass": true,
+      "detail": "10.210.10.3"
+    },
+    {
+      "name": "cross_tenant_deny_acme_to_beta",
+      "pass": true,
+      "detail": {
+        "dst": "10.211.11.2"
+      }
+    },
+    {
+      "name": "cross_tenant_deny_beta_to_acme",
+      "pass": true,
+      "detail": {
+        "dst": "10.211.10.2"
+      }
+    },
+    {
+      "name": "cross_tenant_deny_beta_to_shared",
+      "pass": true,
+      "detail": "timeout"
+    },
+    {
+      "name": "link_partition_isolates_overlay",
+      "pass": true,
+      "detail": {
+        "cross_node_before": false,
+        "same_node_during": true,
+        "isolation_during": true,
+        "cross_node_after": true
+      }
+    },
+    {
+      "name": "reachability_allow_acme_to_shared_5432",
+      "pass": true,
+      "detail": "DBOK"
+    },
+    {
+      "name": "reachability_deny_other_port",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "service_vip_dnat_to_cross_node_backend",
+      "pass": true,
+      "detail": "DBOK"
+    },
+    {
+      "name": "egress_allowed_https_via_egressd",
+      "pass": true,
+      "detail": {
+        "status": 200,
+        "body": "{\"server\": \"inet\", \"sni_host\": \"allowed.lab.test\", \"req_host\": \"allowed.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+        "ok": true,
+        "ip": "198.51.100.10",
+        "sni": "allowed.lab.test",
+        "ms": 9
+      }
+    },
+    {
+      "name": "egress_denied_unlisted",
+      "pass": true,
+      "detail": {
+        "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+        "ok": false,
+        "ip": "198.51.100.11",
+        "sni": "evil.lab.test",
+        "ms": 5
+      }
+    },
+    {
+      "name": "egress_denied_no_sni",
+      "pass": true,
+      "detail": {
+        "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+        "ok": false,
+        "ip": "198.51.100.10",
+        "sni": null,
+        "ms": 6
+      }
+    },
+    {
+      "name": "egress_denied_for_tenant_without_allowlist",
+      "pass": true,
+      "detail": {
+        "error": "r/lib/python3.12/socket.py\", line 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nTimeoutError: timed out\n"
+      }
+    },
+    {
+      "name": "policy_change_install_latency",
+      "pass": true,
+      "detail": {
+        "p50_ms": 66.4,
+        "p99_ms": 81.0,
+        "min_ms": 55.2,
+        "max_ms": 81.0,
+        "effect_matches_every_time": true
+      }
+    },
+    {
+      "name": "relocation_preserves_connectivity_and_withdraws_old",
+      "pass": true,
+      "detail": {
+        "relocate_api_ms": 125.1,
+        "install_ms": 123,
+        "old_ip": "10.211.10.2",
+        "new_ip": "10.210.10.4",
+        "directory_node": "egress-a",
+        "connectivity_after": true,
+        "old_ip_dead": true,
+        "b_endpoints_after": 2
+      }
+    },
+    {
+      "name": "service_still_works_after_relocation",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "controller_restart_restores_directory_and_reconciles",
+      "pass": true,
+      "detail": {
+        "up": true,
+        "ids": 6,
+        "st_before": {
+          "identities": 6,
+          "last_install_ms": 123,
+          "nodes": {
+            "egress-a": {
+              "node": "egress-a",
+              "version": 28,
+              "applied_at_ms": 1798579656868,
+              "endpoints": 4,
+              "rule_lines": 15,
+              "egressd_ok": true,
+              "last_apply_ms": 123
+            },
+            "egress-b": {
+              "node": "egress-b",
+              "version": 28,
+              "applied_at_ms": 1798579656838,
+              "endpoints": 2,
+              "rule_lines": 15,
+              "egressd_ok": true,
+              "last_apply_ms": 93
+            }
+          },
+          "version": 28
+        },
+        "st_after": {
+          "identities": 6,
+          "last_install_ms": 68,
+          "nodes": {
+            "egress-a": {
+              "node": "egress-a",
+              "version": 28,
+              "applied_at_ms": 1798579659481,
+              "endpoints": 4,
+              "rule_lines": 15,
+              "egressd_ok": true,
+              "last_apply_ms": 58
+            },
+            "egress-b": {
+              "node": "egress-b",
+              "version": 28,
+              "applied_at_ms": 1798579659489,
+              "endpoints": 2,
+              "rule_lines": 15,
+              "egressd_ok": true,
+              "last_apply_ms": 66
+            }
+          },
+          "version": 28
+        }
+      }
+    },
+    {
+      "name": "stale_state_reconciled_on_restart",
+      "pass": true,
+      "detail": {
+        "drift_detected": true,
+        "restored": true,
+        "isolation_ok": true,
+        "same_tenant_ok": true
+      }
+    }
+  ],
+  "overhead": {
+    "ping_rtt_avg_ms": 0.931,
+    "tcp_median_ms": "0.99 1.13"
+  },
+  "policy_change_latency_ms": [
+    55.24492263793945,
+    57.601213455200195,
+    58.3193302154541,
+    59.610843658447266,
+    61.237335205078125,
+    62.896728515625,
+    64.45789337158203,
+    65.59014320373535,
+    65.91582298278809,
+    66.14923477172852,
+    66.41769409179688,
+    68.16458702087402,
+    69.0608024597168,
+    70.72877883911133,
+    73.12870025634766,
+    73.20880889892578,
+    73.55904579162598,
+    76.05361938476562,
+    77.04925537109375,
+    81.01129531860352
+  ],
+  "agent_stats": {
+    "egress-a": {
+      "backend": "ebpf",
+      "counters": {},
+      "info": {
+        "egress_entries": 4,
+        "ident_entries": 4,
+        "links": 4,
+        "map_memlock_bytes": {
+          "egress_map": 5244544,
+          "ident_map": 5244544,
+          "policy_map": 92276416,
+          "stats_map": 17826880
+        },
+        "memlock_bytes": 120592384,
+        "policy_entries": 22
+      }
+    },
+    "egress-b": {
+      "backend": "ebpf",
+      "counters": {},
+      "info": {
+        "egress_entries": 2,
+        "ident_entries": 2,
+        "links": 2,
+        "map_memlock_bytes": {
+          "egress_map": 5244544,
+          "ident_map": 5244544,
+          "policy_map": 92276416,
+          "stats_map": 17826880
+        },
+        "memlock_bytes": 120592384,
+        "policy_entries": 12
+      }
+    }
+  },
+  "passed": 21,
+  "total": 21
+}
