@@ -200,7 +200,7 @@ func (b *ebpfBackend) readStats() map[string]ebpfCounters {
 	}
 	iter := b.stats.Iterate()
 	var k uint32
-	var vals []ebpfCounters
+	vals := make([]ebpfCounters, ebpf.MustPossibleCPU())
 	for iter.Next(&k, &vals) {
 		var sum ebpfCounters
 		for _, v := range vals {
