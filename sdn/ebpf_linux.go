@@ -144,6 +144,14 @@ func (b *ebpfBackend) reconcile(ns NodeState) error {
 			return err
 		}
 	}
+	// per-CPU counter slots must exist before the classifier increments them:
+	// bpf_map_lookup_elem on a per-CPU hash map does not allocate an entry.
+	ncpu := ebpf.MustPossibleCPU()
+	for _, a := range live {
+		if err := b.stats.Put(a.ep.Num, make([]ebpfCounters, ncpu)); err != nil {
+			return err
+		}
+	}
 	clearPolicyMap(b.policy)
 	for _, a := range ns.EbpAllows {
 		k := polKey{ID: a.ID, Dst: ipWord(a.Dst), Port: a.Port}
