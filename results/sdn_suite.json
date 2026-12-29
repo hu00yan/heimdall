@@ -1,11 +1,11 @@
 {
-  "ts": "2026-12-29T12:06:18Z",
+  "ts": "2026-12-29T14:09:45Z",
   "tests": [
     {
       "name": "intent_apply",
       "pass": true,
       "detail": {
-        "install_ms": 54,
+        "install_ms": 79,
         "version": 1
       }
     },
@@ -13,12 +13,12 @@
       "name": "identities_registered",
       "pass": true,
       "detail": {
-        "acme:web-1": "10.200.10.2",
-        "acme:web-2": "10.201.10.2",
-        "acme:web-3": "10.200.10.3",
-        "beta:app-1": "10.200.11.2",
-        "beta:app-2": "10.201.11.2",
-        "shared:db-1": "10.201.12.2"
+        "acme:web-1": "10.210.10.2",
+        "acme:web-2": "10.211.10.2",
+        "acme:web-3": "10.210.10.3",
+        "beta:app-1": "10.210.11.2",
+        "beta:app-2": "10.211.11.2",
+        "shared:db-1": "10.211.12.2"
       }
     },
     {
@@ -29,7 +29,7 @@
         "tenant": "acme",
         "node": "egress-b",
         "segment": "seg-10",
-        "ip": "10.201.10.2",
+        "ip": "10.211.10.2",
         "mac": "",
         "netns": "sdn-acme-web-2",
         "veth": "vs002",
@@ -39,25 +39,25 @@
     {
       "name": "same_tenant_cross_node_allow",
       "pass": true,
-      "detail": "10.201.10.2"
+      "detail": "10.211.10.2"
     },
     {
       "name": "same_tenant_same_node_allow",
       "pass": true,
-      "detail": "10.200.10.3"
+      "detail": "10.210.10.3"
     },
     {
       "name": "cross_tenant_deny_acme_to_beta",
       "pass": true,
       "detail": {
-        "dst": "10.201.11.2"
+        "dst": "10.211.11.2"
       }
     },
     {
       "name": "cross_tenant_deny_beta_to_acme",
       "pass": true,
       "detail": {
-        "dst": "10.201.10.2"
+        "dst": "10.211.10.2"
       }
     },
     {
@@ -89,7 +89,7 @@
         "ok": true,
         "ip": "198.51.100.10",
         "sni": "allowed.lab.test",
-        "ms": 7
+        "ms": 9
       }
     },
     {
@@ -100,7 +100,7 @@
         "ok": false,
         "ip": "198.51.100.11",
         "sni": "evil.lab.test",
-        "ms": 4
+        "ms": 6
       }
     },
     {
@@ -129,10 +129,10 @@
       "name": "policy_change_install_latency",
       "pass": true,
       "detail": {
-        "p50_ms": 56.9,
-        "p99_ms": 67.8,
-        "min_ms": 44.8,
-        "max_ms": 67.8,
+        "p50_ms": 60.5,
+        "p99_ms": 72.9,
+        "min_ms": 45.0,
+        "max_ms": 72.9,
         "effect_matches_every_time": true
       }
     },
@@ -140,10 +140,10 @@
       "name": "relocation_preserves_connectivity_and_withdraws_old",
       "pass": true,
       "detail": {
-        "relocate_api_ms": 128.8,
-        "install_ms": 127,
-        "old_ip": "10.201.10.2",
-        "new_ip": "10.200.10.4",
+        "relocate_api_ms": 135.9,
+        "install_ms": 134,
+        "old_ip": "10.211.10.2",
+        "new_ip": "10.210.10.4",
         "directory_node": "egress-a",
         "connectivity_after": true,
         "old_ip_dead": true,
@@ -163,50 +163,50 @@
         "ids": 6,
         "st_before": {
           "identities": 6,
-          "last_install_ms": 127,
+          "last_install_ms": 134,
           "nodes": {
             "egress-a": {
               "node": "egress-a",
               "version": 28,
-              "applied_at_ms": 1798546004105,
+              "applied_at_ms": 1798553410837,
               "endpoints": 4,
               "rule_lines": 24,
               "egressd_ok": true,
-              "last_apply_ms": 127
+              "last_apply_ms": 133
             },
             "egress-b": {
               "node": "egress-b",
               "version": 28,
-              "applied_at_ms": 1798546004046,
+              "applied_at_ms": 1798553410766,
               "endpoints": 2,
               "rule_lines": 24,
               "egressd_ok": true,
-              "last_apply_ms": 67
+              "last_apply_ms": 62
             }
           },
           "version": 28
         },
         "st_after": {
           "identities": 6,
-          "last_install_ms": 53,
+          "last_install_ms": 58,
           "nodes": {
             "egress-a": {
               "node": "egress-a",
               "version": 28,
-              "applied_at_ms": 1798546006708,
+              "applied_at_ms": 1798553413459,
               "endpoints": 4,
               "rule_lines": 24,
               "egressd_ok": true,
-              "last_apply_ms": 49
+              "last_apply_ms": 57
             },
             "egress-b": {
               "node": "egress-b",
               "version": 28,
-              "applied_at_ms": 1798546006711,
+              "applied_at_ms": 1798553413455,
               "endpoints": 2,
               "rule_lines": 24,
               "egressd_ok": true,
-              "last_apply_ms": 51
+              "last_apply_ms": 53
             }
           },
           "version": 28
@@ -225,26 +225,26 @@
     }
   ],
   "policy_change_latency_ms": [
-    44.78311538696289,
-    46.874046325683594,
-    47.38354682922363,
-    49.837350845336914,
-    50.68778991699219,
-    53.10487747192383,
-    53.354740142822266,
-    53.71379852294922,
-    54.41093444824219,
-    56.85281753540039,
-    56.89597129821777,
-    58.072805404663086,
-    58.1974983215332,
-    58.768510818481445,
-    59.86785888671875,
-    60.76478958129883,
-    64.99242782592773,
-    66.74551963806152,
-    67.59524345397949,
-    67.84248352050781
+    45.035600662231445,
+    46.721696853637695,
+    52.57892608642578,
+    55.88102340698242,
+    57.51967430114746,
+    58.03346633911133,
+    59.15188789367676,
+    59.84020233154297,
+    59.84902381896973,
+    59.882402420043945,
+    60.49156188964844,
+    61.49101257324219,
+    61.807870864868164,
+    62.59608268737793,
+    62.99400329589844,
+    64.79430198669434,
+    68.75991821289062,
+    68.98069381713867,
+    69.53811645507812,
+    72.90363311767578
   ],
   "passed": 20,
   "total": 20

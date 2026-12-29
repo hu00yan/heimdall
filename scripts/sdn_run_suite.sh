@@ -3,7 +3,7 @@
 # so the agent on this node, the controller and the test all run inside this session).
 set -uo pipefail
 REPO=${REPO:-/home/boxd/egress/repo/boxd-egress-testbed}
-NODES="egress-a=10.46.203.232=10.200,egress-b=10.35.55.243=10.201"
+NODES="egress-a=10.46.203.232=10.210,egress-b=10.35.55.243=10.211"
 cd "$REPO"
 sudo pkill -f "sdnbin --mode" 2>/dev/null || true
 sleep 0.2

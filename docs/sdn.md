@@ -12,13 +12,13 @@ Results: `results/sdn_suite.json`, `results/sdn_scale.json`.
 ## Topology
 
 ```
-tenant acme  base 10  (10.200.10.0/24 on egress-a, 10.201.10.0/24 on egress-b)
-tenant beta  base 11  (10.200.11.0/24, 10.201.11.0/24)
-tenant shared base 12 (10.200.12.0/24, 10.201.12.0/24)
+tenant acme  base 10  (10.210.10.0/24 on egress-a, 10.211.10.0/24 on egress-b)
+tenant beta  base 11  (10.210.11.0/24, 10.211.11.0/24)
+tenant shared base 12 (10.210.12.0/24, 10.211.12.0/24)
 
-endpoint netns sdn-<identity> --veth--> br-sdn 10.200.0.254/16 (egress-a)
-                                              10.201.0.254/16 (egress-b)
-br-sdn <-> wg0 10.99.0.1 (a) <-> 10.99.0.2 (b), routes 10.201/16 on a, 10.200/16 on b
+endpoint netns sdn-<identity> --veth--> br-sdn 10.210.0.254/16 (egress-a)
+                                              10.211.0.254/16 (egress-b)
+br-sdn <-> wg0 10.99.0.1 (a) <-> 10.99.0.2 (b), WireGuard AllowedIPs 10.211/16 on a, 10.210/16 on b
 ```
 
 Each identity gets a deterministic IP from its tenant's per-node /24 (`<node-base>.<tenant-base>.<h>`),
@@ -82,10 +82,10 @@ Dynamic numbers from the last run (see JSON for the full distribution):
 
 | measurement | value |
 |---|---|
-| policy-change install latency, 6 endpoints (n=20) | p50 **56.9 ms**, p99 67.8 ms, min 44.8 ms |
-| policy-change install latency, 240 endpoints (n=20) | p50 **57.8 ms**, p99 76.8 ms, min 46.5 ms |
-| relocation API round trip (incl. install) | **129 ms** (install 127 ms) |
-| bulk provisioning: 240 endpoints, one push | **7.6 s** (120 per node, nft 26 lines per node) |
+| policy-change install latency, 6 endpoints (n=20) | p50 **60.5 ms**, p99 72.9 ms, min 45.0 ms |
+| policy-change install latency, 240 endpoints (n=20) | p50 **64.2 ms**, p99 75.6 ms, min 46.3 ms |
+| relocation API round trip (incl. install) | **136 ms** (install 134 ms) |
+| bulk provisioning: 240 endpoints, one push | **7.8 s** (120 per node, nft 26 lines per node) |
 | controller restart → directory restored + reconciled | < 1 s, 6 identities, both nodes at same version |
 
 Scale sweep: 4 tenants × 60 endpoints = 240 endpoints (120 per node, `results/sdn_scale.json`).
@@ -94,6 +94,10 @@ node through the agent's `/nsrun` — an endpoint netns only exists on the node 
 cross-tenant was blocked **20/20**. nft rule count per node stays at 26 lines regardless of endpoint
 count (rules are per-tenant-subnet, not per-endpoint), and a policy change at 240 endpoints costs
 within noise of the 6-endpoint figure.
+
+Regression check: with the overlay live (br-sdn, `table ip sdn`, 240 endpoints) the earlier egress
+bypass matrix still passes **23/23** (`results/matrix.json`, `configs/egressd_lab_patch2.json`); on
+egress-b only the peer agent was up, the matrix itself runs single-host on egress-a.
 
 ## Caveats and constraints found
 
@@ -108,8 +112,14 @@ within noise of the 6-endpoint figure.
   and `wg0` (k3s itself is not involved in the SDN dataplane).
 - The egress redirect must exclude the overlay CIDRs, otherwise east-west traffic on 80/443 is sent
   to the SNI proxy and reachability toggles have no effect.
+- The overlay uses 10.210/16 + 10.211/16, **not** 10.200/16: the earlier lab fabric (br-lab,
+  10.200.0.1/16) already owns 10.200/16 on egress-a, and a second bridge on the same /16 silently
+  steals the sandbox routes (the egress matrix broke 23/23 -> 8/23 until the overlay was renumbered).
 - Endpoint subnets are /16 on the veth while tenant segments are /24 on the node: the endpoint
   gateway (`.0.254`) routes cross-segment traffic, and service VIPs get an explicit host route
   (a /24 endpoint mask was tried and broke cross-node forwarding).
+- The WireGuard tunnel is configured imperatively (`wg set` + `ip route replace 10.211/16 dev wg0`
+  on a and `10.210/16 dev wg0` on b); there is no persistent `wg0.conf` on the boxd images, so those
+  commands have to be replayed if a machine is restarted.
 - DNS is redirected for the overlay gateway too (the endpoint's `resolv.conf` points at the node
   gateway), so DNS stays on egressd's `:5353` resolver.

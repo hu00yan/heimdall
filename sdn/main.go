@@ -100,8 +100,8 @@ type NodeState struct {
 type NodeInfo struct {
 	Name   string `json:"name"`
 	Addr   string `json:"addr"`
-	Base   string `json:"base"` // 10.200
-	Bridge string `json:"bridge"` // 10.200.0.1/16
+	Base   string `json:"base"` // 10.210
+	Bridge string `json:"bridge"` // 10.210.0.1/16
 }
 
 type PersistState struct {

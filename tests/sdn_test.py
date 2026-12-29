@@ -24,7 +24,7 @@ PROBE = f"{REPO}/tests/probe.py"
 CA = f"{REPO}/certs/ca.pem"
 RESULTS = f"{REPO}/results/sdn_suite.json"
 STATE = "/var/lib/sdn/state.json"
-NODES_SPEC = "egress-a=10.46.203.232=10.200,egress-b=10.35.55.243=10.201"
+NODES_SPEC = "egress-a=10.46.203.232=10.210,egress-b=10.35.55.243=10.211"
 
 
 def http(method, path, body=None, timeout=30):
@@ -107,7 +107,7 @@ def main():
         "tenants": ["acme", "beta", "shared"],
         "segments": {"acme": {"base": 10, "vni": 101}, "beta": {"base": 11, "vni": 102}, "shared": {"base": 12, "vni": 103}},
         "reachability": [{"from": "acme", "to": "shared", "ports": [5432]}],
-        "services": [{"name": "db", "tenant": "shared", "vip": "10.200.99.10", "port": 5432, "backends": ["shared:db-1"], "target_port": 5432}],
+        "services": [{"name": "db", "tenant": "shared", "vip": "10.210.99.10", "port": 5432, "backends": ["shared:db-1"], "target_port": 5432}],
         "egress": {"acme": [{"host": "allowed.lab.test", "ports": [443]}], "beta": [], "shared": []},
     }
     r = http("PUT", "/intent", intent)
@@ -152,7 +152,7 @@ def main():
     rr = tcp_read("sdn-acme-web-1", ips["shared:db-1"], 5432)
     record("reachability_allow_acme_to_shared_5432", rr == "DBOK", rr)
     record("reachability_deny_other_port", tcp_class("sdn-acme-web-1", ips["shared:db-1"], 5433) == "timeout")
-    svc_read = tcp_read("sdn-acme-web-1", "10.200.99.10", 5432)
+    svc_read = tcp_read("sdn-acme-web-1", "10.210.99.10", 5432)
     record("service_vip_dnat_to_cross_node_backend", svc_read == "DBOK", svc_read)
 
     # ---------- egress service hop (reuses egressd) ----------
@@ -208,7 +208,7 @@ def main():
                   "b_endpoints_after": st_b.get("endpoints")}
     record("relocation_preserves_connectivity_and_withdraws_old",
            loc2.get("node") == "egress-a" and same_tenant_after and old_gone and st_b.get("endpoints") == 2, rel_detail)
-    record("service_still_works_after_relocation", tcp_read("sdn-acme-web-1", "10.200.99.10", 5432) == "DBOK")
+    record("service_still_works_after_relocation", tcp_read("sdn-acme-web-1", "10.210.99.10", 5432) == "DBOK")
 
     # ---------- controller restart + stale-state handling ----------
     st_before = http("GET", "/status")

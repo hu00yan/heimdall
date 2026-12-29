@@ -3,7 +3,7 @@
 # lab inet namespace + fake internet server, local agent, controller, test.
 set -uo pipefail
 REPO=${REPO:-/home/boxd/egress/repo/boxd-egress-testbed}
-NODES="egress-a=10.46.203.232=10.200,egress-b=10.35.55.243=10.201"
+NODES="egress-a=10.46.203.232=10.210,egress-b=10.35.55.243=10.211"
 cd "$REPO"
 
 sudo bash scripts/fabric.sh down >/dev/null 2>&1 || true

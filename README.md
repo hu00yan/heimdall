@@ -111,9 +111,10 @@ See [docs/sdn.md](docs/sdn.md). Headline numbers from 2026-12-29:
   tenant/segment/reachability/service intent compiled per node into nftables, same-tenant allow,
   cross-tenant deny, declared reachability allow/deny, service VIP DNAT to a cross-node backend,
   egress via egressd, relocation, controller restart and stale-state reconciliation.
-- Policy-change install latency: p50 **56.9 ms** at 6 endpoints, **57.8 ms** at 240 endpoints; relocation
-  API round trip 129 ms; 240 endpoints provisioned in one push in 7.6 s (120 per node, 26 nft lines).
+- Policy-change install latency: p50 **60.5 ms** at 6 endpoints, **64.2 ms** at 240 endpoints; relocation
+  API round trip 136 ms; 240 endpoints provisioned in one push in 7.8 s (120 per node, 26 nft lines).
 - Isolation at 240 endpoints (4 tenants × 60): cross-tenant blocked 20/20, same-tenant 20/20.
+- With the SDN overlay live the earlier bypass matrix still passes **23/23** (`results/matrix.json`).
 
 ```bash
 # egress-b: keep the peer agent's boxd session open
