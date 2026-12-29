@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/tls"
 	"encoding/json"
 	"os"
 	"strings"
@@ -38,6 +39,12 @@ type Config struct {
 	Policy          PolicyCfg            `json:"policy"`
 	UpstreamTimeout int                  `json:"upstream_timeout_ms"`
 	SNIOnly         bool                 `json:"sni_only"`
+	BlockInternal   bool                 `json:"block_internal"`
+	L7Terminate     bool                 `json:"l7_terminate"`
+	L7Cert          string               `json:"l7_cert"`
+	L7Key           string               `json:"l7_key"`
+	EnforceBindExpiry bool               `json:"enforce_binding_expiry"`
+	RecheckPolicy   bool                 `json:"recheck_policy"`
 }
 
 type Binding struct {
@@ -84,6 +91,8 @@ type State struct {
 	upstreamAddr  string
 	startedAt     time.Time
 	policyVersion int64
+	l7CertMu      sync.RWMutex
+	l7Cert        *tls.Certificate
 }
 
 func (s *State) reload(path string) error {
@@ -123,6 +132,13 @@ func (s *State) reload(path string) error {
 	}
 	if s.rebindFirst == nil {
 		s.rebindFirst = map[string]time.Time{}
+	}
+	if c.L7Terminate && c.L7Cert != "" && c.L7Key != "" {
+		if cert, err := tls.LoadX509KeyPair(c.L7Cert, c.L7Key); err == nil {
+			s.l7CertMu.Lock()
+			s.l7Cert = &cert
+			s.l7CertMu.Unlock()
+		}
 	}
 	return nil
 }
@@ -204,6 +220,17 @@ func (s *State) addBinding(client, host, ip string, ttl int) {
 	s.bindMu.Lock()
 	s.bindings[key] = time.Now().Add(time.Duration(ttl) * time.Second)
 	s.bindMu.Unlock()
+}
+
+func (s *State) bindingExpiry(client, host, ip string) (time.Time, bool) {
+	key := client + "|" + strings.ToLower(strings.TrimSuffix(host, ".")) + "|" + ip
+	s.bindMu.Lock()
+	defer s.bindMu.Unlock()
+	exp, ok := s.bindings[key]
+	if !ok || !exp.After(time.Now()) {
+		return time.Time{}, false
+	}
+	return exp, true
 }
 
 func (s *State) hasBinding(client, host, ip string) bool {

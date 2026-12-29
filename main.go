@@ -128,6 +128,29 @@ func main() {
 		s.setPolicy(p)
 		fmt.Fprintln(w, "ok")
 	})
+	mux.HandleFunc("/flush", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "POST" {
+			http.Error(w, "POST only", 405)
+			return
+		}
+		var body struct {
+			Client string `json:"client"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Client == "" {
+			http.Error(w, "bad request", 400)
+			return
+		}
+		s.bindMu.Lock()
+		n := 0
+		for k := range s.bindings {
+			if strings.HasPrefix(k, body.Client+"|") {
+				delete(s.bindings, k)
+				n++
+			}
+		}
+		s.bindMu.Unlock()
+		fmt.Fprintf(w, "flushed %d\n", n)
+	})
 	mux.HandleFunc("/reset_events", func(w http.ResponseWriter, r *http.Request) {
 		s.decMu.Lock()
 		s.decisions = nil

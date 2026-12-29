@@ -28,7 +28,7 @@ INET_PID=$!
 sleep 0.5
 
 echo "== start egressd"
-"$REPO/egressd" --config "$REPO/configs/egressd.json" > "$LOGDIR/egressd.log" 2>&1 &
+"$REPO/egressd" --config "$REPO/${EGRESSD_CONFIG:-configs/egressd.json}" > "$LOGDIR/egressd.log" 2>&1 &
 ED_PID=$!
 for i in $(seq 1 40); do
   curl -sf http://127.0.0.1:8080/status >/dev/null 2>&1 && break

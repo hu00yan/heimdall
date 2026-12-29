@@ -45,27 +45,40 @@ def make_ssl_ctx():
 
 def handle_tls(conn, addr, ctx, sni_holder):
     try:
-        conn.settimeout(5)
+        conn.settimeout(10)
         tls = ctx.wrap_socket(conn, server_side=True)
         sni_holder["sni"] = getattr(tls, "_sni", "")
-        # Read HTTP request
-        data = b""
-        while b"\r\n\r\n" not in data and len(data) < 65536:
-            chunk = tls.recv(4096)
-            if not chunk:
+        tls.settimeout(10)
+        while True:
+            data = b""
+            while b"\r\n\r\n" not in data and len(data) < 65536:
+                chunk = tls.recv(4096)
+                if not chunk:
+                    tls.close()
+                    return
+                data += chunk
+            if not data:
                 break
-            data += chunk
-        reqline = data.split(b"\r\n", 1)[0].decode("latin1", "replace")
-        path = ""
-        if reqline.startswith(("GET ", "POST ")):
-            parts = reqline.split(" ")
-            if len(parts) > 1:
-                path = parts[1]
-        sni = sni_holder.get("sni", "")
-        log("https", sni=sni, dst=local_ip(conn), src=addr[0], path=path, req=reqline[:120])
-        body = json.dumps({"server": "inet", "sni_host": sni, "dst_ip": local_ip(conn), "path": path}).encode()
-        tls.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
-                    + str(len(body)).encode() + b"\r\nConnection: close\r\n\r\n" + body)
+            reqline = data.split(b"\r\n", 1)[0].decode("latin1", "replace")
+            path = ""
+            if reqline.startswith(("GET ", "POST ")):
+                parts = reqline.split(" ")
+                if len(parts) > 1:
+                    path = parts[1]
+            req_host = ""
+            for line in data.split(b"\r\n")[1:]:
+                if line.lower().startswith(b"host:"):
+                    req_host = line.split(b":", 1)[1].strip().decode("latin1", "replace")
+                    break
+            keep = b"connection: keep-alive" in data.lower()
+            sni = sni_holder.get("sni", "")
+            log("https", sni=sni, dst=local_ip(conn), src=addr[0], path=path, host=req_host, req=reqline[:120])
+            body = json.dumps({"server": "inet", "sni_host": sni, "req_host": req_host, "dst_ip": local_ip(conn), "path": path}).encode()
+            conn_hdr = b"Connection: keep-alive\r\n" if keep else b"Connection: close\r\n"
+            tls.sendall(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
+                        + str(len(body)).encode() + b"\r\n" + conn_hdr + b"\r\n" + body)
+            if not keep:
+                break
         tls.close()
     except Exception as e:
         log("https_error", dst=local_ip(conn), src=addr[0], err=str(e)[:100])

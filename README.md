@@ -31,7 +31,8 @@ raw sockets, alternate ports, DoT/DoH, QUIC/UDP-443, ICMP are all denied.
 | `tests/arms.py` | control arms: DNS+SNI binding vs SNI-only proxy vs nftables L3 allowlist |
 | `scripts/k8s_egress_setup.sh`, `tests/k8s_test.py`, `k8s/apps.yaml` | multi-node k3s pod egress policy test |
 | `scripts/multinode_fabric.sh`, `scripts/vxlan_fabric.sh` | cross-host sandbox fabric scripts |
-| `results/*.json`, `docs/results.md` | measured results |
+| `tests/adversarial_loop.py`, `configs/egressd_lab_*.json`, `bench/` | red/blue adversarial loop + published agent-egress-bench ssrf-bypass corpus |
+| `results/*.json`, `docs/results.md`, `docs/adversarial-loop.md` | measured results |
 
 ## Rerun (from the Mac, boxd CLI signed in)
 
@@ -89,6 +90,17 @@ See [docs/results.md](docs/results.md). Headline numbers from 2026-12-29:
   enforcement 9/9 allow and 9/9 deny at every size; burst 300/300 HTTPS, p50 ≈ 18 ms.
 - Multi-node k3s (2 nodes, flannel VXLAN): **16/16** — pod→service (CoreDNS), cross-node pod→pod, allowed
   external HTTPS with DNS+SNI binding, unlisted/IP-literal/port-80 denied.
+- Adversarial loop (see [docs/adversarial-loop.md](docs/adversarial-loop.md)): round 1 red found 7 bypasses
+  (3 from the published agent-egress-bench `ssrf-bypass` corpus + 4 scripted: internal-destination SSRF,
+  IP-recycle binding inheritance, TLS domain fronting, keep-alive past TTL); blue patch 1 closed all 7;
+  round 2 found one more (keep-alive after policy revocation); patch 2 closed it; rounds 3–4 clean, stop.
+
+## Adversarial loop
+
+```bash
+# on egress-a, as root (one command; reuses the lab fabric)
+sudo -E env REPO=$PWD bash scripts/run_loop.sh
+```
 
 ## Caveats
 

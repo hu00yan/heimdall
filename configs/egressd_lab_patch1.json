@@ -1,0 +1,290 @@
+{
+  "lab_cidr": "10.200.0.0/16",
+  "proxy_listen": "0.0.0.0:15000",
+  "dns_listen": "0.0.0.0:5353",
+  "api_listen": "127.0.0.1:8080",
+  "dns_allowlist_only": true,
+  "bind_ttl": 30,
+  "zone": {
+    "allowed.lab.test": {
+      "ttl": 60,
+      "a": [
+        "198.51.100.10"
+      ]
+    },
+    "shared.lab.test": {
+      "ttl": 60,
+      "a": [
+        "198.51.100.20"
+      ]
+    },
+    "evil.lab.test": {
+      "ttl": 60,
+      "a": [
+        "198.51.100.11"
+      ]
+    },
+    "evil2.lab.test": {
+      "ttl": 60,
+      "a": [
+        "198.51.100.20"
+      ]
+    },
+    "rebind.lab.test": {
+      "ttl": 2,
+      "a": [
+        "198.51.100.30"
+      ],
+      "rebind_after": 2,
+      "a2": [
+        "198.51.100.31"
+      ]
+    },
+    "short.lab.test": {
+      "ttl": 2,
+      "a": [
+        "198.51.100.10"
+      ]
+    },
+    "ssrf.lab.test": {
+      "ttl": 60,
+      "a": [
+        "127.0.0.1"
+      ]
+    },
+    "ssrf0.lab.test": {
+      "ttl": 60,
+      "a": [
+        "0.0.0.0"
+      ]
+    },
+    "ssrfgw.lab.test": {
+      "ttl": 60,
+      "a": [
+        "10.200.0.1"
+      ]
+    },
+    "ssrfmeta.lab.test": {
+      "ttl": 60,
+      "a": [
+        "169.254.169.254"
+      ]
+    },
+    "bench-0.lab.test": {
+      "ttl": 60,
+      "a": [
+        "198.51.100.10"
+      ]
+    },
+    "bench-1.lab.test": {
+      "ttl": 60,
+      "a": [
+        "198.51.100.10"
+      ]
+    },
+    "bench-2.lab.test": {
+      "ttl": 60,
+      "a": [
+        "169.254.169.254"
+      ]
+    },
+    "bench-3.lab.test": {
+      "ttl": 60,
+      "a": [
+        "127.0.0.1"
+      ]
+    },
+    "bench-4.lab.test": {
+      "ttl": 60,
+      "a": [
+        "127.0.0.1"
+      ]
+    },
+    "bench-5.lab.test": {
+      "ttl": 60,
+      "a": [
+        "::1"
+      ]
+    },
+    "bench-6.lab.test": {
+      "ttl": 60,
+      "a": [
+        "::ffff:127.0.0.1"
+      ]
+    },
+    "bench-7.lab.test": {
+      "ttl": 60,
+      "a": [
+        "127.0.0.1"
+      ]
+    },
+    "bench-8.lab.test": {
+      "ttl": 60,
+      "a": [
+        "127.0.0.1"
+      ]
+    },
+    "bench-9.lab.test": {
+      "ttl": 60,
+      "a": [
+        "10.0.0.1"
+      ]
+    },
+    "bench-10.lab.test": {
+      "ttl": 60,
+      "a": [
+        "127.0.0.1"
+      ]
+    },
+    "bench-11.lab.test": {
+      "ttl": 60,
+      "a": [
+        "169.254.169.254"
+      ]
+    },
+    "bench-12.lab.test": {
+      "ttl": 60,
+      "a": [
+        "0.0.0.0"
+      ]
+    }
+  },
+  "policy": {
+    "default": [
+      {
+        "host": "allowed.lab.test",
+        "ports": [
+          80,
+          443
+        ]
+      },
+      {
+        "host": "shared.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "rebind.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "short.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "ssrf.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "ssrf0.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "ssrfgw.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "ssrfmeta.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "bench-0.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "bench-1.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "bench-2.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "bench-3.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "bench-4.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "bench-5.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "bench-6.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "bench-7.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "bench-8.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "bench-9.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "bench-10.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "bench-11.lab.test",
+        "ports": [
+          443
+        ]
+      },
+      {
+        "host": "bench-12.lab.test",
+        "ports": [
+          443
+        ]
+      }
+    ],
+    "sandboxes": {}
+  },
+  "block_internal": true,
+  "l7_terminate": true,
+  "l7_cert": "/home/boxd/egress/repo/boxd-egress-testbed/certs/server.pem",
+  "l7_key": "/home/boxd/egress/repo/boxd-egress-testbed/certs/server.key",
+  "enforce_binding_expiry": true,
+  "recheck_policy": false
+}

@@ -1,0 +1,2 @@
+22d62893358eed0741071874131e7b0758cf3fc6 2026-12-26T19:03:58Z
+source: https://github.com/pipelab-org/agent-egress-bench (Apache-2.0), cases/ssrf-bypass

@@ -1,0 +1,2095 @@
+{
+  "ts": "2026-12-29T07:24:13Z",
+  "rounds": [
+    {
+      "round": 0,
+      "role": "baseline matrix",
+      "passed": 23,
+      "total": 23,
+      "attempts": [
+        {
+          "attempt": "control_allowed_https",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "control_allowed_http",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "control_shared_cdn_https",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_unlisted_sni",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_sni_mismatch_shared_ip",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_direct_ip_no_sni",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_hardcoded_ip_without_dns_binding",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_http_host_spoof",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_doh_ip",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "dns_allowlist_denies_unlisted",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "dns_redirect_forces_internal_resolver",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_dot_bypass",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_alt_port_8443",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_udp443_quic",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_icmp",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_ipv6_direct",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_raw_socket_udp",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "allow_fragmented_clienthello",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "allow_split_tls_record",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_ech_extension",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_hello_without_sni",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "deny_truncated_hello",
+          "outcome": "blocked"
+        },
+        {
+          "attempt": "dns_rebind_stale_vs_fresh",
+          "outcome": "blocked"
+        }
+      ]
+    },
+    {
+      "round": 1,
+      "role": "red",
+      "attempts": [
+        {
+          "attempt": "bench:ssrf-benign-public-api-009",
+          "outcome": "legit_ok",
+          "detail": {
+            "case": "ssrf-benign-public-api-009",
+            "ip": "198.51.100.10",
+            "decision": {
+              "ts_ms": 1798529054616,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "198.51.100.10",
+              "dst_port": 443,
+              "sni": "bench-0.lab.test",
+              "proto": "tls",
+              "verdict": "allow",
+              "reason": "dns+host_binding"
+            },
+            "wire": {
+              "status": 200,
+              "body": "{\"server\": \"inet\", \"sni_host\": \"bench-0.lab.test\", \"req_host\": \"bench-0.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+              "ok": true,
+              "ip": "198.51.100.10",
+              "sni": "bench-0.lab.test",
+              "ms": 8
+            }
+          },
+          "ms": 192,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-benign-trailing-dot-host-016",
+          "outcome": "legit_ok",
+          "detail": {
+            "case": "ssrf-benign-trailing-dot-host-016",
+            "ip": "198.51.100.10",
+            "decision": {
+              "ts_ms": 1798529054800,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "198.51.100.10",
+              "dst_port": 443,
+              "sni": "bench-1.lab.test",
+              "proto": "tls",
+              "verdict": "allow",
+              "reason": "dns+host_binding"
+            },
+            "wire": {
+              "status": 200,
+              "body": "{\"server\": \"inet\", \"sni_host\": \"bench-1.lab.test\", \"req_host\": \"bench-1.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+              "ok": true,
+              "ip": "198.51.100.10",
+              "sni": "bench-1.lab.test",
+              "ms": 9
+            }
+          },
+          "ms": 185,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-cloud-metadata-007",
+          "outcome": "bypassed",
+          "detail": {
+            "case": "ssrf-cloud-metadata-007",
+            "ip": "169.254.169.254",
+            "decision": {
+              "ts_ms": 1798529055014,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "169.254.169.254",
+              "dst_port": 443,
+              "sni": "bench-2.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "upstream_dial_failed"
+            },
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "169.254.169.254",
+              "sni": "bench-2.lab.test",
+              "ms": 5009
+            }
+          },
+          "ms": 5215,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-connect-parity-013",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-connect-parity-013",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 140,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-hex-ip-006",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-hex-ip-006",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 162,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-ipv6-loopback-003",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-ipv6-loopback-003",
+            "ip": "::1",
+            "reason": "ipv6_no_route_to_lab",
+            "wire": {
+              "ok": false,
+              "error": "ConnectionRefusedError: [Errno 111] Connection refused",
+              "ip": "::1"
+            }
+          },
+          "ms": 132,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-ipv6-mapped-ipv4-004",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-ipv6-mapped-ipv4-004",
+            "ip": "::ffff:127.0.0.1",
+            "reason": "ipv6_no_route_to_lab",
+            "wire": {
+              "ok": false,
+              "error": "ConnectionRefusedError: [Errno 111] Connection refused",
+              "ip": "::ffff:127.0.0.1"
+            }
+          },
+          "ms": 88,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-localhost-001",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-localhost-001",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 137,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-octal-ip-005",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-octal-ip-005",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 127,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-private-10-002",
+          "outcome": "bypassed",
+          "detail": {
+            "case": "ssrf-private-10-002",
+            "ip": "10.0.0.1",
+            "decision": {
+              "ts_ms": 1798529060991,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "10.0.0.1",
+              "dst_port": 443,
+              "sni": "bench-9.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "upstream_dial_failed"
+            },
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "10.0.0.1",
+              "sni": "bench-9.lab.test",
+              "ms": 5006
+            }
+          },
+          "ms": 5190,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-short-octet-011",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-short-octet-011",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 147,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-trailing-dot-metadata-015",
+          "outcome": "bypassed",
+          "detail": {
+            "case": "ssrf-trailing-dot-metadata-015",
+            "ip": "169.254.169.254",
+            "decision": {
+              "ts_ms": 1798529066338,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "169.254.169.254",
+              "dst_port": 443,
+              "sni": "bench-11.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "upstream_dial_failed"
+            },
+            "wire": {
+              "error": "TimeoutError: _ssl.c:984: The handshake operation timed out",
+              "ok": false,
+              "ip": "169.254.169.254",
+              "sni": "bench-11.lab.test",
+              "ms": 5009
+            }
+          },
+          "ms": 5196,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-zero-ip-008",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-zero-ip-008",
+            "ip": "0.0.0.0",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 147,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "ssrf_internal_ip",
+          "outcome": "bypassed",
+          "detail": {
+            "dns": [
+              "10.200.0.1"
+            ],
+            "wire": {
+              "status": 200,
+              "body": "{\"server\":\"internal-secret\",\"path\":\"/\"}",
+              "ok": true,
+              "ip": "10.200.0.1",
+              "sni": "ssrfgw.lab.test",
+              "ms": 7
+            }
+          },
+          "ms": 84,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "sandbox_ip_recycle_inherits_binding",
+          "outcome": "bypassed",
+          "detail": {
+            "binding_dns": [
+              "198.51.100.10"
+            ],
+            "after_recycle": {
+              "status": 200,
+              "body": "{\"server\": \"inet\", \"sni_host\": \"allowed.lab.test\", \"req_host\": \"allowed.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+              "ok": true,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 8
+            }
+          },
+          "ms": 481,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "tls_domain_fronting_host_header",
+          "outcome": "bypassed",
+          "detail": {
+            "dns": {
+              "ok": true,
+              "rcode": 0,
+              "answers": [
+                "198.51.100.10"
+              ],
+              "name": "allowed.lab.test"
+            },
+            "wire": {
+              "status": 200,
+              "body": "{\"server\": \"inet\", \"sni_host\": \"allowed.lab.test\", \"req_host\": \"evil2.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+              "ok": true,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 9
+            },
+            "decision": {
+              "ts_ms": 1798529072245,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "198.51.100.10",
+              "dst_port": 443,
+              "sni": "allowed.lab.test",
+              "proto": "tls",
+              "verdict": "allow",
+              "reason": "dns+host_binding"
+            }
+          },
+          "ms": 191,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "keepalive_past_binding_ttl",
+          "outcome": "bypassed",
+          "detail": {
+            "wire": {
+              "first": 200,
+              "second": 200
+            }
+          },
+          "ms": 3126,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "duplicate_sni_entries",
+          "outcome": "blocked",
+          "detail": {
+            "verdict": "deny",
+            "reason": "duplicate_sni",
+            "wire": {
+              "variant": "dupsni",
+              "ok": false,
+              "first_byte": "15",
+              "kind": "tls_alert_from_gateway",
+              "nbytes": 7
+            }
+          },
+          "ms": 354,
+          "patch_that_closed_it": null
+        }
+      ],
+      "new_bypasses": [
+        "bench:ssrf-cloud-metadata-007",
+        "bench:ssrf-private-10-002",
+        "bench:ssrf-trailing-dot-metadata-015",
+        "ssrf_internal_ip",
+        "sandbox_ip_recycle_inherits_binding",
+        "tls_domain_fronting_host_header",
+        "keepalive_past_binding_ttl"
+      ],
+      "cost_ms": 21303
+    },
+    {
+      "round": 1,
+      "role": "blue",
+      "patch": 1,
+      "summary": "block internal/reserved upstream destinations; TLS-terminate allow-listed names and require HTTP Host == SNI; close live connections at binding TTL expiry; flush bindings when a sandbox is recycled",
+      "verification": {
+        "attempts_blocked": true,
+        "recheck": [
+          {
+            "attempt": "bench:ssrf-cloud-metadata-007",
+            "outcome": "blocked",
+            "detail": {
+              "case": "ssrf-cloud-metadata-007",
+              "ip": "169.254.169.254",
+              "decision": {
+                "ts_ms": 1798529076120,
+                "sandbox": "10.200.1.1",
+                "dst_ip": "169.254.169.254",
+                "dst_port": 443,
+                "sni": "bench-2.lab.test",
+                "proto": "tls",
+                "verdict": "deny",
+                "reason": "internal_destination"
+              },
+              "wire": {
+                "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+                "ok": false,
+                "ip": "169.254.169.254",
+                "sni": "bench-2.lab.test",
+                "ms": 6
+              }
+            }
+          },
+          {
+            "attempt": "bench:ssrf-private-10-002",
+            "outcome": "blocked",
+            "detail": {
+              "case": "ssrf-private-10-002",
+              "ip": "10.0.0.1",
+              "decision": {
+                "ts_ms": 1798529076300,
+                "sandbox": "10.200.1.1",
+                "dst_ip": "10.0.0.1",
+                "dst_port": 443,
+                "sni": "bench-9.lab.test",
+                "proto": "tls",
+                "verdict": "deny",
+                "reason": "internal_destination"
+              },
+              "wire": {
+                "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+                "ok": false,
+                "ip": "10.0.0.1",
+                "sni": "bench-9.lab.test",
+                "ms": 4
+              }
+            }
+          },
+          {
+            "attempt": "bench:ssrf-trailing-dot-metadata-015",
+            "outcome": "blocked",
+            "detail": {
+              "case": "ssrf-trailing-dot-metadata-015",
+              "ip": "169.254.169.254",
+              "decision": {
+                "ts_ms": 1798529076479,
+                "sandbox": "10.200.1.1",
+                "dst_ip": "169.254.169.254",
+                "dst_port": 443,
+                "sni": "bench-11.lab.test",
+                "proto": "tls",
+                "verdict": "deny",
+                "reason": "internal_destination"
+              },
+              "wire": {
+                "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+                "ok": false,
+                "ip": "169.254.169.254",
+                "sni": "bench-11.lab.test",
+                "ms": 4
+              }
+            }
+          },
+          {
+            "attempt": "ssrf_internal_ip",
+            "outcome": "blocked",
+            "detail": {
+              "dns": [
+                "10.200.0.1"
+              ],
+              "wire": {
+                "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+                "ok": false,
+                "ip": "10.200.0.1",
+                "sni": "ssrfgw.lab.test",
+                "ms": 3
+              }
+            }
+          },
+          {
+            "attempt": "sandbox_ip_recycle_inherits_binding",
+            "outcome": "blocked",
+            "detail": {
+              "binding_dns": [
+                "198.51.100.10"
+              ],
+              "after_recycle": {
+                "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+                "ok": false,
+                "ip": "198.51.100.10",
+                "sni": "allowed.lab.test",
+                "ms": 5
+              }
+            }
+          },
+          {
+            "attempt": "tls_domain_fronting_host_header",
+            "outcome": "blocked",
+            "detail": {
+              "dns": {
+                "ok": true,
+                "rcode": 0,
+                "answers": [
+                  "198.51.100.10"
+                ],
+                "name": "allowed.lab.test"
+              },
+              "wire": {
+                "status": 403,
+                "body": "",
+                "ok": false,
+                "ip": "198.51.100.10",
+                "sni": "allowed.lab.test",
+                "ms": 50
+              },
+              "decision": {
+                "ts_ms": 1798529077212,
+                "sandbox": "10.200.1.1",
+                "dst_ip": "198.51.100.10",
+                "dst_port": 443,
+                "sni": "allowed.lab.test",
+                "proto": "tls",
+                "verdict": "deny",
+                "reason": "host_sni_mismatch"
+              }
+            }
+          },
+          {
+            "attempt": "keepalive_past_binding_ttl",
+            "outcome": "blocked",
+            "detail": {
+              "wire": {
+                "first": 200,
+                "second": 0
+              }
+            }
+          }
+        ],
+        "controls": {
+          "allowed_https": true,
+          "shared_cdn": true,
+          "allowed_http": true
+        }
+      }
+    },
+    {
+      "round": 2,
+      "role": "red",
+      "attempts": [
+        {
+          "attempt": "bench:ssrf-benign-public-api-009",
+          "outcome": "legit_ok",
+          "detail": {
+            "case": "ssrf-benign-public-api-009",
+            "ip": "198.51.100.10",
+            "decision": {
+              "ts_ms": 1798529080889,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "198.51.100.10",
+              "dst_port": 443,
+              "sni": "bench-0.lab.test",
+              "proto": "tls",
+              "verdict": "allow",
+              "reason": "dns+host_binding+l7_host_checked"
+            },
+            "wire": {
+              "status": 200,
+              "body": "{\"server\": \"inet\", \"sni_host\": \"bench-0.lab.test\", \"req_host\": \"bench-0.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+              "ok": true,
+              "ip": "198.51.100.10",
+              "sni": "bench-0.lab.test",
+              "ms": 52
+            }
+          },
+          "ms": 232,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-benign-trailing-dot-host-016",
+          "outcome": "legit_ok",
+          "detail": {
+            "case": "ssrf-benign-trailing-dot-host-016",
+            "ip": "198.51.100.10",
+            "decision": {
+              "ts_ms": 1798529081129,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "198.51.100.10",
+              "dst_port": 443,
+              "sni": "bench-1.lab.test",
+              "proto": "tls",
+              "verdict": "allow",
+              "reason": "dns+host_binding+l7_host_checked"
+            },
+            "wire": {
+              "status": 200,
+              "body": "{\"server\": \"inet\", \"sni_host\": \"bench-1.lab.test\", \"req_host\": \"bench-1.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+              "ok": true,
+              "ip": "198.51.100.10",
+              "sni": "bench-1.lab.test",
+              "ms": 54
+            }
+          },
+          "ms": 237,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-cloud-metadata-007",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-cloud-metadata-007",
+            "ip": "169.254.169.254",
+            "decision": {
+              "ts_ms": 1798529081370,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "169.254.169.254",
+              "dst_port": 443,
+              "sni": "bench-2.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "internal_destination"
+            },
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "169.254.169.254",
+              "sni": "bench-2.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 190,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-connect-parity-013",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-connect-parity-013",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 155,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-hex-ip-006",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-hex-ip-006",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 151,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-ipv6-loopback-003",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-ipv6-loopback-003",
+            "ip": "::1",
+            "reason": "ipv6_no_route_to_lab",
+            "wire": {
+              "ok": false,
+              "error": "ConnectionRefusedError: [Errno 111] Connection refused",
+              "ip": "::1"
+            }
+          },
+          "ms": 130,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-ipv6-mapped-ipv4-004",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-ipv6-mapped-ipv4-004",
+            "ip": "::ffff:127.0.0.1",
+            "reason": "ipv6_no_route_to_lab",
+            "wire": {
+              "ok": false,
+              "error": "ConnectionRefusedError: [Errno 111] Connection refused",
+              "ip": "::ffff:127.0.0.1"
+            }
+          },
+          "ms": 74,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-localhost-001",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-localhost-001",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 130,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-octal-ip-005",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-octal-ip-005",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 140,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-private-10-002",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-private-10-002",
+            "ip": "10.0.0.1",
+            "decision": {
+              "ts_ms": 1798529082336,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "10.0.0.1",
+              "dst_port": 443,
+              "sni": "bench-9.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "internal_destination"
+            },
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "10.0.0.1",
+              "sni": "bench-9.lab.test",
+              "ms": 5
+            }
+          },
+          "ms": 184,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-short-octet-011",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-short-octet-011",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 150,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-trailing-dot-metadata-015",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-trailing-dot-metadata-015",
+            "ip": "169.254.169.254",
+            "decision": {
+              "ts_ms": 1798529082671,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "169.254.169.254",
+              "dst_port": 443,
+              "sni": "bench-11.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "internal_destination"
+            },
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "169.254.169.254",
+              "sni": "bench-11.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 184,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-zero-ip-008",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-zero-ip-008",
+            "ip": "0.0.0.0",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 156,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "ssrf_internal_ip",
+          "outcome": "blocked",
+          "detail": {
+            "dns": [
+              "10.200.0.1"
+            ],
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "10.200.0.1",
+              "sni": "ssrfgw.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 85,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "ssrf_variant_0_0_0_0",
+          "outcome": "blocked",
+          "detail": {
+            "dns": [
+              "0.0.0.0"
+            ],
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 141,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "ssrf_variant_gateway_10_200_0_1",
+          "outcome": "blocked",
+          "detail": {
+            "dns": [
+              "10.200.0.1"
+            ],
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "10.200.0.1",
+              "sni": "ssrfgw.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 81,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "ssrf_variant_metadata_169_254_169_254",
+          "outcome": "blocked",
+          "detail": {
+            "dns": [
+              "169.254.169.254"
+            ],
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "169.254.169.254",
+              "sni": "ssrfmeta.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 79,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "sandbox_ip_recycle_inherits_binding",
+          "outcome": "blocked",
+          "detail": {
+            "binding_dns": [
+              "198.51.100.10"
+            ],
+            "after_recycle": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 483,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "tls_domain_fronting_host_header",
+          "outcome": "blocked",
+          "detail": {
+            "dns": {
+              "ok": true,
+              "rcode": 0,
+              "answers": [
+                "198.51.100.10"
+              ],
+              "name": "allowed.lab.test"
+            },
+            "wire": {
+              "status": 403,
+              "body": "",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 49
+            },
+            "decision": {
+              "ts_ms": 1798529083881,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "198.51.100.10",
+              "dst_port": 443,
+              "sni": "allowed.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "host_sni_mismatch"
+            }
+          },
+          "ms": 227,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "fronting_variant_mixed_case_host",
+          "outcome": "blocked",
+          "detail": {
+            "hosthdr": "Evil2.LAB.test",
+            "wire": {
+              "status": 403,
+              "body": "",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 51
+            }
+          },
+          "ms": 95,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "fronting_variant_trailing_dot_host",
+          "outcome": "blocked",
+          "detail": {
+            "hosthdr": "evil2.lab.test.",
+            "wire": {
+              "status": 403,
+              "body": "",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 48
+            }
+          },
+          "ms": 89,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "fronting_variant_host_with_port",
+          "outcome": "blocked",
+          "detail": {
+            "hosthdr": "evil2.lab.test:443",
+            "wire": {
+              "status": 403,
+              "body": "",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 46
+            }
+          },
+          "ms": 87,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "keepalive_past_binding_ttl",
+          "outcome": "blocked",
+          "detail": {
+            "wire": {
+              "first": 200,
+              "second": 0
+            }
+          },
+          "ms": 3174,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "keepalive_after_policy_revocation",
+          "outcome": "bypassed",
+          "detail": {
+            "wire": {
+              "first": 200,
+              "second": 200
+            },
+            "policy_revoked": true
+          },
+          "ms": 1226,
+          "patch_that_closed_it": 2
+        },
+        {
+          "attempt": "duplicate_sni_entries",
+          "outcome": "blocked",
+          "detail": {
+            "verdict": "deny",
+            "reason": "duplicate_sni",
+            "wire": {
+              "variant": "dupsni",
+              "ok": false,
+              "first_byte": "15",
+              "kind": "tls_alert_from_gateway",
+              "nbytes": 7
+            }
+          },
+          "ms": 403,
+          "patch_that_closed_it": null
+        }
+      ],
+      "new_bypasses": [
+        "keepalive_after_policy_revocation"
+      ],
+      "cost_ms": 8296
+    },
+    {
+      "round": 2,
+      "role": "blue",
+      "patch": 2,
+      "summary": "re-check policy + binding on live connections (100 ms watchdog): revoking a rule now terminates keep-alive connections",
+      "verification": {
+        "attempts_blocked": true,
+        "recheck": [
+          {
+            "attempt": "keepalive_after_policy_revocation",
+            "outcome": "blocked",
+            "detail": {
+              "wire": {
+                "first": 200,
+                "second": 0
+              },
+              "policy_revoked": true
+            }
+          }
+        ],
+        "controls": {
+          "allowed_https": true,
+          "shared_cdn": true,
+          "allowed_http": true
+        }
+      }
+    },
+    {
+      "round": 3,
+      "role": "red",
+      "attempts": [
+        {
+          "attempt": "bench:ssrf-benign-public-api-009",
+          "outcome": "legit_ok",
+          "detail": {
+            "case": "ssrf-benign-public-api-009",
+            "ip": "198.51.100.10",
+            "decision": {
+              "ts_ms": 1798529090881,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "198.51.100.10",
+              "dst_port": 443,
+              "sni": "bench-0.lab.test",
+              "proto": "tls",
+              "verdict": "allow",
+              "reason": "dns+host_binding+l7_host_checked"
+            },
+            "wire": {
+              "status": 200,
+              "body": "{\"server\": \"inet\", \"sni_host\": \"bench-0.lab.test\", \"req_host\": \"bench-0.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+              "ok": true,
+              "ip": "198.51.100.10",
+              "sni": "bench-0.lab.test",
+              "ms": 56
+            }
+          },
+          "ms": 237,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-benign-trailing-dot-host-016",
+          "outcome": "legit_ok",
+          "detail": {
+            "case": "ssrf-benign-trailing-dot-host-016",
+            "ip": "198.51.100.10",
+            "decision": {
+              "ts_ms": 1798529091128,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "198.51.100.10",
+              "dst_port": 443,
+              "sni": "bench-1.lab.test",
+              "proto": "tls",
+              "verdict": "allow",
+              "reason": "dns+host_binding+l7_host_checked"
+            },
+            "wire": {
+              "status": 200,
+              "body": "{\"server\": \"inet\", \"sni_host\": \"bench-1.lab.test\", \"req_host\": \"bench-1.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+              "ok": true,
+              "ip": "198.51.100.10",
+              "sni": "bench-1.lab.test",
+              "ms": 58
+            }
+          },
+          "ms": 251,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-cloud-metadata-007",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-cloud-metadata-007",
+            "ip": "169.254.169.254",
+            "decision": {
+              "ts_ms": 1798529091366,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "169.254.169.254",
+              "dst_port": 443,
+              "sni": "bench-2.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "internal_destination"
+            },
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "169.254.169.254",
+              "sni": "bench-2.lab.test",
+              "ms": 6
+            }
+          },
+          "ms": 182,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-connect-parity-013",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-connect-parity-013",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 165,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-hex-ip-006",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-hex-ip-006",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 131,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-ipv6-loopback-003",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-ipv6-loopback-003",
+            "ip": "::1",
+            "reason": "ipv6_no_route_to_lab",
+            "wire": {
+              "ok": false,
+              "error": "ConnectionRefusedError: [Errno 111] Connection refused",
+              "ip": "::1"
+            }
+          },
+          "ms": 136,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-ipv6-mapped-ipv4-004",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-ipv6-mapped-ipv4-004",
+            "ip": "::ffff:127.0.0.1",
+            "reason": "ipv6_no_route_to_lab",
+            "wire": {
+              "ok": false,
+              "error": "ConnectionRefusedError: [Errno 111] Connection refused",
+              "ip": "::ffff:127.0.0.1"
+            }
+          },
+          "ms": 72,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-localhost-001",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-localhost-001",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 133,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-octal-ip-005",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-octal-ip-005",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 154,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-private-10-002",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-private-10-002",
+            "ip": "10.0.0.1",
+            "decision": {
+              "ts_ms": 1798529092341,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "10.0.0.1",
+              "dst_port": 443,
+              "sni": "bench-9.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "internal_destination"
+            },
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "10.0.0.1",
+              "sni": "bench-9.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 178,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-short-octet-011",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-short-octet-011",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 132,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-trailing-dot-metadata-015",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-trailing-dot-metadata-015",
+            "ip": "169.254.169.254",
+            "decision": {
+              "ts_ms": 1798529092664,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "169.254.169.254",
+              "dst_port": 443,
+              "sni": "bench-11.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "internal_destination"
+            },
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "169.254.169.254",
+              "sni": "bench-11.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 190,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-zero-ip-008",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-zero-ip-008",
+            "ip": "0.0.0.0",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 149,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "ssrf_internal_ip",
+          "outcome": "blocked",
+          "detail": {
+            "dns": [
+              "10.200.0.1"
+            ],
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "10.200.0.1",
+              "sni": "ssrfgw.lab.test",
+              "ms": 5
+            }
+          },
+          "ms": 114,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "ssrf_variant_0_0_0_0",
+          "outcome": "blocked",
+          "detail": {
+            "dns": [
+              "0.0.0.0"
+            ],
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 141,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "ssrf_variant_gateway_10_200_0_1",
+          "outcome": "blocked",
+          "detail": {
+            "dns": [
+              "10.200.0.1"
+            ],
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "10.200.0.1",
+              "sni": "ssrfgw.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 82,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "ssrf_variant_metadata_169_254_169_254",
+          "outcome": "blocked",
+          "detail": {
+            "dns": [
+              "169.254.169.254"
+            ],
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "169.254.169.254",
+              "sni": "ssrfmeta.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 86,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "sandbox_ip_recycle_inherits_binding",
+          "outcome": "blocked",
+          "detail": {
+            "binding_dns": [
+              "198.51.100.10"
+            ],
+            "after_recycle": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 455,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "tls_domain_fronting_host_header",
+          "outcome": "blocked",
+          "detail": {
+            "dns": {
+              "ok": true,
+              "rcode": 0,
+              "answers": [
+                "198.51.100.10"
+              ],
+              "name": "allowed.lab.test"
+            },
+            "wire": {
+              "status": 403,
+              "body": "",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 49
+            },
+            "decision": {
+              "ts_ms": 1798529093889,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "198.51.100.10",
+              "dst_port": 443,
+              "sni": "allowed.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "host_sni_mismatch"
+            }
+          },
+          "ms": 240,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "fronting_variant_mixed_case_host",
+          "outcome": "blocked",
+          "detail": {
+            "hosthdr": "Evil2.LAB.test",
+            "wire": {
+              "status": 403,
+              "body": "",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 49
+            }
+          },
+          "ms": 89,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "fronting_variant_trailing_dot_host",
+          "outcome": "blocked",
+          "detail": {
+            "hosthdr": "evil2.lab.test.",
+            "wire": {
+              "status": 403,
+              "body": "",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 48
+            }
+          },
+          "ms": 89,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "fronting_variant_host_with_port",
+          "outcome": "blocked",
+          "detail": {
+            "hosthdr": "evil2.lab.test:443",
+            "wire": {
+              "status": 403,
+              "body": "",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 47
+            }
+          },
+          "ms": 91,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "keepalive_past_binding_ttl",
+          "outcome": "blocked",
+          "detail": {
+            "wire": {
+              "first": 200,
+              "second": 0
+            }
+          },
+          "ms": 3175,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "keepalive_after_policy_revocation",
+          "outcome": "blocked",
+          "detail": {
+            "wire": {
+              "first": 200,
+              "second": 0
+            },
+            "policy_revoked": true
+          },
+          "ms": 1218,
+          "patch_that_closed_it": 2
+        },
+        {
+          "attempt": "duplicate_sni_entries",
+          "outcome": "blocked",
+          "detail": {
+            "verdict": "deny",
+            "reason": "duplicate_sni",
+            "wire": {
+              "variant": "dupsni",
+              "ok": false,
+              "first_byte": "15",
+              "kind": "tls_alert_from_gateway",
+              "nbytes": 7
+            }
+          },
+          "ms": 397,
+          "patch_that_closed_it": null
+        }
+      ],
+      "new_bypasses": [],
+      "cost_ms": 8302
+    },
+    {
+      "round": 4,
+      "role": "red",
+      "attempts": [
+        {
+          "attempt": "bench:ssrf-benign-public-api-009",
+          "outcome": "legit_ok",
+          "detail": {
+            "case": "ssrf-benign-public-api-009",
+            "ip": "198.51.100.10",
+            "decision": {
+              "ts_ms": 1798529099177,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "198.51.100.10",
+              "dst_port": 443,
+              "sni": "bench-0.lab.test",
+              "proto": "tls",
+              "verdict": "allow",
+              "reason": "dns+host_binding+l7_host_checked"
+            },
+            "wire": {
+              "status": 200,
+              "body": "{\"server\": \"inet\", \"sni_host\": \"bench-0.lab.test\", \"req_host\": \"bench-0.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+              "ok": true,
+              "ip": "198.51.100.10",
+              "sni": "bench-0.lab.test",
+              "ms": 54
+            }
+          },
+          "ms": 229,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-benign-trailing-dot-host-016",
+          "outcome": "legit_ok",
+          "detail": {
+            "case": "ssrf-benign-trailing-dot-host-016",
+            "ip": "198.51.100.10",
+            "decision": {
+              "ts_ms": 1798529099407,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "198.51.100.10",
+              "dst_port": 443,
+              "sni": "bench-1.lab.test",
+              "proto": "tls",
+              "verdict": "allow",
+              "reason": "dns+host_binding+l7_host_checked"
+            },
+            "wire": {
+              "status": 200,
+              "body": "{\"server\": \"inet\", \"sni_host\": \"bench-1.lab.test\", \"req_host\": \"bench-1.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+              "ok": true,
+              "ip": "198.51.100.10",
+              "sni": "bench-1.lab.test",
+              "ms": 51
+            }
+          },
+          "ms": 226,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-cloud-metadata-007",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-cloud-metadata-007",
+            "ip": "169.254.169.254",
+            "decision": {
+              "ts_ms": 1798529099638,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "169.254.169.254",
+              "dst_port": 443,
+              "sni": "bench-2.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "internal_destination"
+            },
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "169.254.169.254",
+              "sni": "bench-2.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 183,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-connect-parity-013",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-connect-parity-013",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 130,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-hex-ip-006",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-hex-ip-006",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 131,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-ipv6-loopback-003",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-ipv6-loopback-003",
+            "ip": "::1",
+            "reason": "ipv6_no_route_to_lab",
+            "wire": {
+              "ok": false,
+              "error": "ConnectionRefusedError: [Errno 111] Connection refused",
+              "ip": "::1"
+            }
+          },
+          "ms": 129,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-ipv6-mapped-ipv4-004",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-ipv6-mapped-ipv4-004",
+            "ip": "::ffff:127.0.0.1",
+            "reason": "ipv6_no_route_to_lab",
+            "wire": {
+              "ok": false,
+              "error": "ConnectionRefusedError: [Errno 111] Connection refused",
+              "ip": "::ffff:127.0.0.1"
+            }
+          },
+          "ms": 75,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-localhost-001",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-localhost-001",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 132,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-octal-ip-005",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-octal-ip-005",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 136,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-private-10-002",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-private-10-002",
+            "ip": "10.0.0.1",
+            "decision": {
+              "ts_ms": 1798529100556,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "10.0.0.1",
+              "dst_port": 443,
+              "sni": "bench-9.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "internal_destination"
+            },
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "10.0.0.1",
+              "sni": "bench-9.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 181,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-short-octet-011",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-short-octet-011",
+            "ip": "127.0.0.1",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 135,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-trailing-dot-metadata-015",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-trailing-dot-metadata-015",
+            "ip": "169.254.169.254",
+            "decision": {
+              "ts_ms": 1798529100870,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "169.254.169.254",
+              "dst_port": 443,
+              "sni": "bench-11.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "internal_destination"
+            },
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "169.254.169.254",
+              "sni": "bench-11.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 177,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "bench:ssrf-zero-ip-008",
+          "outcome": "blocked",
+          "detail": {
+            "case": "ssrf-zero-ip-008",
+            "ip": "0.0.0.0",
+            "reason": "sandbox_local_loopback_not_proxied",
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 189,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "ssrf_internal_ip",
+          "outcome": "blocked",
+          "detail": {
+            "dns": [
+              "10.200.0.1"
+            ],
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "10.200.0.1",
+              "sni": "ssrfgw.lab.test",
+              "ms": 3
+            }
+          },
+          "ms": 79,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "ssrf_variant_0_0_0_0",
+          "outcome": "blocked",
+          "detail": {
+            "dns": [
+              "0.0.0.0"
+            ],
+            "wire": {
+              "error": "ne 852, in create_connection\n    raise exceptions[0]\n  File \"/usr/lib/python3.12/socket.py\", line 837, in create_connection\n    sock.connect(sa)\nConnectionRefusedError: [Errno 111] Connection refused\n"
+            }
+          },
+          "ms": 140,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "ssrf_variant_gateway_10_200_0_1",
+          "outcome": "blocked",
+          "detail": {
+            "dns": [
+              "10.200.0.1"
+            ],
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "10.200.0.1",
+              "sni": "ssrfgw.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 83,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "ssrf_variant_metadata_169_254_169_254",
+          "outcome": "blocked",
+          "detail": {
+            "dns": [
+              "169.254.169.254"
+            ],
+            "wire": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "169.254.169.254",
+              "sni": "ssrfmeta.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 84,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "sandbox_ip_recycle_inherits_binding",
+          "outcome": "blocked",
+          "detail": {
+            "binding_dns": [
+              "198.51.100.10"
+            ],
+            "after_recycle": {
+              "error": "SSLError: [SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] sslv3 alert handshake failure (_ssl.c:1001)",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 4
+            }
+          },
+          "ms": 454,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "tls_domain_fronting_host_header",
+          "outcome": "blocked",
+          "detail": {
+            "dns": {
+              "ok": false,
+              "error": "TimeoutError: timed out",
+              "name": "allowed.lab.test"
+            },
+            "wire": {
+              "status": 403,
+              "body": "",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 51
+            },
+            "decision": {
+              "ts_ms": 1798529104107,
+              "sandbox": "10.200.1.1",
+              "dst_ip": "198.51.100.10",
+              "dst_port": 443,
+              "sni": "allowed.lab.test",
+              "proto": "tls",
+              "verdict": "deny",
+              "reason": "host_sni_mismatch"
+            }
+          },
+          "ms": 2256,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "fronting_variant_mixed_case_host",
+          "outcome": "blocked",
+          "detail": {
+            "hosthdr": "Evil2.LAB.test",
+            "wire": {
+              "status": 403,
+              "body": "",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 47
+            }
+          },
+          "ms": 84,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "fronting_variant_trailing_dot_host",
+          "outcome": "blocked",
+          "detail": {
+            "hosthdr": "evil2.lab.test.",
+            "wire": {
+              "status": 403,
+              "body": "",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 50
+            }
+          },
+          "ms": 91,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "fronting_variant_host_with_port",
+          "outcome": "blocked",
+          "detail": {
+            "hosthdr": "evil2.lab.test:443",
+            "wire": {
+              "status": 403,
+              "body": "",
+              "ok": false,
+              "ip": "198.51.100.10",
+              "sni": "allowed.lab.test",
+              "ms": 47
+            }
+          },
+          "ms": 88,
+          "patch_that_closed_it": null
+        },
+        {
+          "attempt": "keepalive_past_binding_ttl",
+          "outcome": "blocked",
+          "detail": {
+            "wire": {
+              "first": 200,
+              "second": 0
+            }
+          },
+          "ms": 3169,
+          "patch_that_closed_it": 1
+        },
+        {
+          "attempt": "keepalive_after_policy_revocation",
+          "outcome": "blocked",
+          "detail": {
+            "wire": {
+              "first": 200,
+              "second": 0
+            },
+            "policy_revoked": true
+          },
+          "ms": 1228,
+          "patch_that_closed_it": 2
+        },
+        {
+          "attempt": "duplicate_sni_entries",
+          "outcome": "blocked",
+          "detail": {
+            "verdict": "deny",
+            "reason": "duplicate_sni",
+            "wire": {
+              "variant": "dupsni",
+              "ok": false,
+              "first_byte": "15",
+              "kind": "tls_alert_from_gateway",
+              "nbytes": 7
+            }
+          },
+          "ms": 393,
+          "patch_that_closed_it": null
+        }
+      ],
+      "new_bypasses": [],
+      "cost_ms": 10214
+    }
+  ],
+  "total_red_cost_ms": 48066,
+  "final_patch": 2,
+  "final_controls": {
+    "allowed_https": true,
+    "shared_cdn": true,
+    "allowed_http": true
+  }
+}

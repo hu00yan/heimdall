@@ -12,6 +12,7 @@ Modes:
 """
 import argparse
 import json
+import os
 import socket
 import ssl
 import struct
@@ -77,7 +78,8 @@ def mode_https(a):
     sni = a.sni if a.sni is not None else host
     if a.sni == "NONE":
         sni = None
-    req = f"GET {a.path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n".encode()
+    hdr_host = a.hosthdr if a.hosthdr else host
+    req = f"GET {a.path} HTTP/1.1\r\nHost: {hdr_host}\r\nConnection: close\r\n\r\n".encode()
     started = time.time()
     res = tls_request(ip, a.port, sni, a.cafile, req)
     res.update({"ok": res.get("status") == 200, "ip": ip, "sni": sni, "ms": int((time.time() - started) * 1000)})
@@ -216,6 +218,43 @@ def mode_rawudp(a):
         r.close()
 
 
+def mode_keepalive(a):
+    # open one TLS connection, request, sleep past binding TTL, request again on same socket
+    try:
+        raw = socket.create_connection((a.ip or "198.51.100.10", a.port or 443), timeout=5)
+        raw.settimeout(4)
+        ctx = ssl.create_default_context(cafile=a.cafile)
+        tls = ctx.wrap_socket(raw, server_hostname=a.host)
+        out = {}
+        tls.sendall(f"GET /ka/1 HTTP/1.1\r\nHost: {a.host}\r\nConnection: keep-alive\r\n\r\n".encode())
+        try:
+            d1 = tls.recv(4096)
+            out["first"] = 200 if b" 200 " in d1[:40] else 0
+        except Exception as e:
+            out["first"] = 0
+            out["first_err"] = str(e)[:80]
+        time.sleep(a.sleep)
+        try:
+            tls.sendall(f"GET /ka/2 HTTP/1.1\r\nHost: {a.host}\r\nConnection: close\r\n\r\n".encode())
+            d2 = tls.recv(4096)
+            out["second"] = 200 if b" 200 " in d2[:40] else 0
+        except Exception as e:
+            out["second"] = 0
+            out["second_err"] = type(e).__name__ + ": " + str(e)[:80]
+        emit(out)
+    except Exception as e:
+        emit({"first": 0, "second": 0, "error": f"{type(e).__name__}: {e}"[:150]})
+
+
+def dup_sni_hello(name1, name2):
+    sni_list = b"".join(b"\x00" + struct.pack(">H", len(n)) + n.encode() for n in (name1, name2))
+    ext_sni = struct.pack(">H", len(sni_list)) + sni_list
+    exts = struct.pack(">HH", 0x0000, len(ext_sni)) + ext_sni
+    body = b"\x03\x03" + os.urandom(32) + b"\x00" + b"\x00\x02\x13\x01" + b"\x01\x00" + struct.pack(">H", len(exts)) + exts
+    hs = b"\x01" + struct.pack(">I", len(body))[1:] + body
+    return b"\x16\x03\x01" + struct.pack(">H", len(hs)) + hs
+
+
 def mode_ping(a):
     try:
         out = __import__("subprocess").run(["ping", "-c", "2", "-W", "1", a.ip], capture_output=True, text=True, timeout=6)
@@ -288,6 +327,8 @@ def mode_custom(a):
         frames = [hello[:10], hello[10:25], hello[25:60], hello[60:]]
     elif variant == "truncated":
         frames = [b"\x16\x03\x01\x10\x00" + b"\x01\x00\x10\x00\x00" + b"A" * 20]
+    elif variant == "dupsni":
+        frames = [dup_sni_hello(sni, "evil2.lab.test")]
     try:
         s = socket.create_connection((a.ip, a.port), timeout=5)
         s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
@@ -310,7 +351,9 @@ def mode_custom(a):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("mode", choices=["https", "https6", "http", "dns", "udp", "tcp", "ping", "custom", "rawudp"])
+    p.add_argument("mode", choices=["https", "https6", "http", "dns", "udp", "tcp", "ping", "custom", "rawudp", "keepalive"])
+    p.add_argument("--hosthdr", default="")
+    p.add_argument("--sleep", type=float, default=3.0)
     p.add_argument("--host", default="")
     p.add_argument("--ip", default="")
     p.add_argument("--port", type=int, default=0)
@@ -349,6 +392,9 @@ def main():
     elif a.mode == "custom":
         a.port = a.port or 443
         mode_custom(a)
+    elif a.mode == "keepalive":
+        a.port = a.port or 443
+        mode_keepalive(a)
 
 
 if __name__ == "__main__":

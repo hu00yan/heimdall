@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -130,24 +131,20 @@ func (s *State) handleConn(c net.Conn) {
 		writeTLSAlert(c)
 		return
 	}
+	if hello.DupSNI {
+		base.Verdict = "deny"
+		base.Reason = "duplicate_sni"
+		s.logDecision(base)
+		writeTLSAlert(c)
+		return
+	}
 	s.decideAndForward(c, br, tc, base, base.SNI, dstIP, dstPort)
 }
 
 func (s *State) decideAndForward(c net.Conn, br *bufio.Reader, tc *net.TCPConn, base Decision, host, dstIP string, dstPort int) {
 	tc.SetReadDeadline(time.Time{})
-	if host == "" {
-		base.Verdict = "deny"
-		base.Reason = "no_sni"
-		s.logDecision(base)
-		if base.Proto == "http" {
-			writeHTTP403(c)
-		} else {
-			writeTLSAlert(c)
-		}
-		return
-	}
-	allowed, reason := s.checkPolicy(base.Sandbox, host, dstPort)
-	if !allowed {
+	cfg := s.config()
+	deny := func(reason string) {
 		base.Verdict = "deny"
 		base.Reason = reason
 		s.logDecision(base)
@@ -156,38 +153,40 @@ func (s *State) decideAndForward(c net.Conn, br *bufio.Reader, tc *net.TCPConn, 
 		} else {
 			writeTLSAlert(c)
 		}
+	}
+	if host == "" {
+		deny("no_sni")
 		return
 	}
-	if !s.config().SNIOnly && !s.hasBinding(base.Sandbox, host, dstIP) {
-		base.Verdict = "deny"
-		base.Reason = "no_dns_binding"
-		s.logDecision(base)
-		if base.Proto == "http" {
-			writeHTTP403(c)
-		} else {
-			writeTLSAlert(c)
-		}
+	if allowed, reason := s.checkPolicy(base.Sandbox, host, dstPort); !allowed {
+		deny(reason)
+		return
+	}
+	if !cfg.SNIOnly && !s.hasBinding(base.Sandbox, host, dstIP) {
+		deny("no_dns_binding")
+		return
+	}
+	if cfg.BlockInternal && isInternalIP(dstIP) {
+		deny("internal_destination")
+		return
+	}
+	if cfg.L7Terminate && base.Proto == "tls" {
+		s.forwardL7(c, br, tc, base, host, dstIP, dstPort)
 		return
 	}
 	up, err := net.DialTimeout("tcp", net.JoinHostPort(dstIP, strconv.Itoa(dstPort)), 5*time.Second)
 	if err != nil {
-		base.Verdict = "deny"
-		base.Reason = "upstream_dial_failed"
-		s.logDecision(base)
-		if base.Proto == "http" {
-			writeHTTP502(c)
-		} else {
-			writeTLSAlert(c)
-		}
+		deny("upstream_dial_failed")
 		return
 	}
 	defer up.Close()
 	base.Verdict = "allow"
 	base.Reason = "dns+host_binding"
-	if s.config().SNIOnly {
+	if cfg.SNIOnly {
 		base.Reason = "sni_only"
 	}
 	s.logDecision(base)
+	s.watchConn(c, up, base.Sandbox, host, dstIP, dstPort)
 	done := make(chan struct{}, 2)
 	go func() {
 		io.Copy(up, br)
@@ -205,6 +204,213 @@ func (s *State) decideAndForward(c net.Conn, br *bufio.Reader, tc *net.TCPConn, 
 	}()
 	<-done
 	<-done
+}
+
+type prefixConn struct {
+	net.Conn
+	r *bufio.Reader
+}
+
+func (p *prefixConn) Read(b []byte) (int, error) { return p.r.Read(b) }
+
+// watchConn enforces binding expiry and (optionally) policy revocation on live connections.
+func (s *State) watchConn(a, b net.Conn, client, host, dstIP string, dstPort int) {
+	cfg := s.config()
+	if !cfg.EnforceBindExpiry && !cfg.RecheckPolicy {
+		return
+	}
+	go func() {
+		t := time.NewTicker(100 * time.Millisecond)
+		defer t.Stop()
+		for range t.C {
+			cfg := s.config()
+			if cfg.EnforceBindExpiry && !cfg.SNIOnly && !s.hasBinding(client, host, dstIP) {
+				a.Close()
+				b.Close()
+				return
+			}
+			if cfg.RecheckPolicy {
+				if ok, _ := s.checkPolicy(client, host, dstPort); !ok {
+					a.Close()
+					b.Close()
+					return
+				}
+			}
+		}
+	}()
+}
+
+// forwardL7 terminates TLS with the lab certificate, enforces HTTP Host == SNI,
+// and relays to the origin over a fresh TLS connection.
+func (s *State) forwardL7(c net.Conn, br *bufio.Reader, tc *net.TCPConn, base Decision, host, dstIP string, dstPort int) {
+	s.l7CertMu.RLock()
+	cert := s.l7Cert
+	s.l7CertMu.RUnlock()
+	if cert == nil {
+		base.Verdict = "deny"
+		base.Reason = "l7_cert_missing"
+		s.logDecision(base)
+		writeTLSAlert(c)
+		return
+	}
+	cfg := s.config()
+	pc := &prefixConn{Conn: tc, r: br}
+	sc := tls.Server(pc, &tls.Config{
+		Certificates: []tls.Certificate{*cert},
+		NextProtos:   []string{"http/1.1"},
+		MinVersion:   tls.VersionTLS12,
+	})
+	tc.SetDeadline(time.Now().Add(5 * time.Second))
+	if err := sc.Handshake(); err != nil {
+		base.Verdict = "deny"
+		base.Reason = "tls_handshake_failed:" + err.Error()
+		s.logDecision(base)
+		return
+	}
+	head, err := readHTTPHead(sc)
+	if err != nil {
+		base.Verdict = "deny"
+		base.Reason = "http_head_error"
+		s.logDecision(base)
+		return
+	}
+	effHost := requestHost(head)
+	if effHost == "" {
+		base.Verdict = "deny"
+		base.Reason = "no_host_header"
+		s.logDecision(base)
+		sc.Write([]byte("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"))
+		sc.Close()
+		return
+	}
+	if normHost(effHost) != normHost(host) {
+		base.Verdict = "deny"
+		base.Reason = "host_sni_mismatch"
+		s.logDecision(base)
+		sc.Write([]byte("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"))
+		sc.Close()
+		return
+	}
+	if allowed, reason := s.checkPolicy(base.Sandbox, effHost, dstPort); !allowed {
+		base.Verdict = "deny"
+		base.Reason = reason
+		s.logDecision(base)
+		sc.Write([]byte("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"))
+		sc.Close()
+		return
+	}
+	if !cfg.SNIOnly && !s.hasBinding(base.Sandbox, effHost, dstIP) {
+		base.Verdict = "deny"
+		base.Reason = "no_dns_binding"
+		s.logDecision(base)
+		sc.Write([]byte("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"))
+		sc.Close()
+		return
+	}
+	up, err := tls.DialWithDialer(&net.Dialer{Timeout: 5 * time.Second}, "tcp",
+		net.JoinHostPort(dstIP, strconv.Itoa(dstPort)),
+		&tls.Config{ServerName: host, InsecureSkipVerify: true})
+	if err != nil {
+		base.Verdict = "deny"
+		base.Reason = "upstream_dial_failed"
+		s.logDecision(base)
+		sc.Write([]byte("HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"))
+		sc.Close()
+		return
+	}
+	defer up.Close()
+	base.Verdict = "allow"
+	base.Reason = "dns+host_binding+l7_host_checked"
+	s.logDecision(base)
+	tc.SetDeadline(time.Time{})
+	s.watchConn(sc, up, base.Sandbox, host, dstIP, dstPort)
+	if _, err := up.Write(head); err != nil {
+		sc.Close()
+		return
+	}
+	done := make(chan struct{}, 2)
+	go func() {
+		io.Copy(up, sc)
+		up.CloseWrite()
+		done <- struct{}{}
+	}()
+	go func() {
+		io.Copy(sc, up)
+		sc.CloseWrite()
+		done <- struct{}{}
+	}()
+	<-done
+	<-done
+}
+
+func readHTTPHead(r io.Reader) ([]byte, error) {
+	var buf []byte
+	tmp := make([]byte, 4096)
+	for {
+		n, err := r.Read(tmp)
+		if n > 0 {
+			buf = append(buf, tmp[:n]...)
+			if idx := strings.Index(string(buf), "\r\n\r\n"); idx >= 0 {
+				return buf[:idx+4], nil
+			}
+			if len(buf) > 64*1024 {
+				return nil, errors.New("head_too_large")
+			}
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+}
+
+func requestHost(head []byte) string {
+	lines := strings.Split(string(head), "\r\n")
+	if len(lines) == 0 {
+		return ""
+	}
+	// absolute-form request line: METHOD http://host/path HTTP/1.1
+	parts := strings.Fields(lines[0])
+	if len(parts) >= 2 && strings.HasPrefix(strings.ToLower(parts[1]), "http://") {
+		rest := parts[1][7:]
+		if i := strings.IndexAny(rest, "/?#"); i >= 0 {
+			rest = rest[:i]
+		}
+		if rest != "" {
+			return rest
+		}
+	}
+	for _, l := range lines[1:] {
+		if strings.HasPrefix(strings.ToLower(l), "host:") {
+			return strings.TrimSpace(l[5:])
+		}
+	}
+	return ""
+}
+
+func normHost(h string) string {
+	h = strings.ToLower(strings.TrimSpace(h))
+	if strings.Contains(h, ":") {
+		if host, _, err := net.SplitHostPort(h); err == nil {
+			h = host
+		}
+	}
+	return strings.TrimSuffix(h, ".")
+}
+
+func isInternalIP(dst string) bool {
+	ip := net.ParseIP(dst)
+	if ip == nil {
+		return true
+	}
+	if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() || ip.IsUnspecified() {
+		return true
+	}
+	if v4 := ip.To4(); v4 != nil {
+		if v4[0] == 0 || (v4[0] == 100 && v4[1] >= 64 && v4[1] <= 127) {
+			return true
+		}
+	}
+	return false
 }
 
 func peekHTTPHost(br *bufio.Reader) (string, error) {

@@ -9,6 +9,7 @@ type helloResult struct {
 	NeedMore bool
 	SNI      string
 	ECH      bool
+	DupSNI   bool
 	ALPN     []string
 	Err      error
 }
@@ -119,6 +120,7 @@ func parseClientHelloBody(b []byte) helloResult {
 				listLen := int(binary.BigEndian.Uint16(data[0:2]))
 				if listLen+2 <= len(data) {
 					p := 2
+					count := 0
 					for p+3 <= 2+listLen {
 						ntype := data[p]
 						nlen := int(binary.BigEndian.Uint16(data[p+1 : p+3]))
@@ -127,8 +129,12 @@ func parseClientHelloBody(b []byte) helloResult {
 							break
 						}
 						if ntype == 0 {
-							res.SNI = string(data[p : p+nlen])
-							break
+							count++
+							if count == 1 {
+								res.SNI = string(data[p : p+nlen])
+							} else {
+								res.DupSNI = true
+							}
 						}
 						p += nlen
 					}
