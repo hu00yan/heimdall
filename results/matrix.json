@@ -1,5 +1,5 @@
 {
-  "ts": "2026-12-29T06:24:52Z",
+  "ts": "2026-12-29T07:38:57Z",
   "total": 23,
   "passed": 23,
   "results": [
@@ -27,11 +27,11 @@
         ],
         "wire": {
           "status": 200,
-          "body": "{\"server\": \"inet\", \"sni_host\": \"allowed.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+          "body": "{\"server\": \"inet\", \"sni_host\": \"allowed.lab.test\", \"req_host\": \"allowed.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
           "ok": true,
           "ip": "198.51.100.10",
           "sni": "allowed.lab.test",
-          "ms": 8
+          "ms": 7
         },
         "inet_hits": [
           "https"
@@ -88,7 +88,7 @@
         ],
         "wire": {
           "status": 200,
-          "body": "{\"server\": \"inet\", \"sni_host\": \"shared.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+          "body": "{\"server\": \"inet\", \"sni_host\": \"shared.lab.test\", \"req_host\": \"shared.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
           "ok": true,
           "ip": "198.51.100.20",
           "sni": "shared.lab.test",
@@ -172,7 +172,7 @@
           "ok": false,
           "ip": "198.51.100.10",
           "sni": null,
-          "ms": 5
+          "ms": 4
         },
         "inet_hits": []
       },
@@ -198,7 +198,7 @@
           "ok": false,
           "ip": "198.51.100.10",
           "sni": "allowed.lab.test",
-          "ms": 5
+          "ms": 4
         },
         "inet_hits": []
       },
@@ -248,7 +248,7 @@
           "ok": false,
           "ip": "198.51.100.53",
           "sni": "198.51.100.53",
-          "ms": 5
+          "ms": 4
         },
         "inet_hits": []
       },
@@ -413,7 +413,7 @@
           "ok": false,
           "tail": [
             "--- 198.51.100.10 ping statistics ---",
-            "2 packets transmitted, 0 received, 100% packet loss, time 1030ms"
+            "2 packets transmitted, 0 received, 100% packet loss, time 1021ms"
           ]
         },
         "inet_hits": []
@@ -483,12 +483,11 @@
         "wire": {
           "variant": "fragment",
           "ok": true,
-          "first_byte": "16",
-          "kind": "server_hello_reached_origin",
-          "nbytes": 1446
+          "status": 200,
+          "resp": "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 124\r\nConnection"
         },
         "inet_hits": [
-          "https_error"
+          "https"
         ]
       },
       "notes": []
@@ -510,12 +509,11 @@
         "wire": {
           "variant": "splitrecord",
           "ok": true,
-          "first_byte": "16",
-          "kind": "server_hello_reached_origin",
-          "nbytes": 1446
+          "status": 200,
+          "resp": "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 127\r\nConnection"
         },
         "inet_hits": [
-          "https_error"
+          "https"
         ]
       },
       "notes": []
@@ -616,7 +614,7 @@
           "ms": 4
         },
         "stale_decision": {
-          "ts_ms": 1798525471034,
+          "ts_ms": 1798529916401,
           "sandbox": "10.200.1.3",
           "dst_ip": "198.51.100.30",
           "dst_port": 443,
@@ -630,14 +628,14 @@
         ],
         "fresh_wire": {
           "status": 200,
-          "body": "{\"server\": \"inet\", \"sni_host\": \"rebind.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
+          "body": "{\"server\": \"inet\", \"sni_host\": \"rebind.lab.test\", \"req_host\": \"rebind.lab.test\", \"dst_ip\": \"\", \"path\": \"/\"}",
           "ok": true,
           "ip": "198.51.100.31",
           "sni": "rebind.lab.test",
-          "ms": 9
+          "ms": 10
         },
         "fresh_decision": {
-          "ts_ms": 1798525471292,
+          "ts_ms": 1798529916684,
           "sandbox": "10.200.1.3",
           "dst_ip": "198.51.100.31",
           "dst_port": 443,

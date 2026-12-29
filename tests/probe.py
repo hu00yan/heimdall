@@ -311,11 +311,69 @@ def append_ech_ext(hello):
 
 
 def mode_custom(a):
-    """Send a crafted ClientHello byte stream, then report whether bytes returned came
-    from a real server (0x16 ServerHello) or an egress denial (0x15 alert / close)."""
+    """Send a crafted ClientHello byte stream. For fragment/splitrecord we complete the
+    TLS handshake and issue an HTTP request (so L7-terminating gateways see a full client);
+    for the malformed variants we only observe the gateway's first response byte."""
     sni = a.sni or "allowed.lab.test"
-    hello = real_clienthello(sni)
     variant = a.variant
+    if variant in ("fragment", "splitrecord"):
+        import ssl as _ssl
+        ctx = ssl.create_default_context(cafile=a.cafile)
+        inb, outb = ssl.MemoryBIO(), ssl.MemoryBIO()
+        so = ctx.wrap_bio(inb, outb, server_hostname=sni)
+        try:
+            so.do_handshake()
+        except ssl.SSLWantReadError:
+            pass
+        hello = outb.read()
+        try:
+            raw = socket.create_connection((a.ip, a.port), timeout=5)
+            raw.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            raw.settimeout(5)
+            frames = [hello[:10], hello[10:25], hello[25:60], hello[60:]] if variant == "fragment" else [split_records(hello)]
+            for fr in frames:
+                raw.sendall(fr)
+                if variant == "fragment":
+                    time.sleep(0.02)
+            while True:
+                try:
+                    so.do_handshake()
+                    out = outb.read()
+                    if out:
+                        raw.sendall(out)
+                    break
+                except ssl.SSLWantReadError:
+                    out = outb.read()
+                    if out:
+                        raw.sendall(out)
+                    data = raw.recv(4096)
+                    if not data:
+                        emit({"variant": variant, "ok": False, "error": "closed_during_handshake"})
+                        return
+                    inb.write(data)
+            outb.read()
+            so.write(f"GET /custom/{variant} HTTP/1.1\r\nHost: {sni}\r\nConnection: close\r\n\r\n".encode())
+            raw.sendall(outb.read())
+            resp = b""
+            while True:
+                try:
+                    d = so.read(4096)
+                    if not d:
+                        break
+                    resp += d
+                    break
+                except ssl.SSLWantReadError:
+                    data = raw.recv(4096)
+                    if not data:
+                        break
+                    inb.write(data)
+            ok = b" 200 " in resp[:200]
+            emit({"variant": variant, "ok": ok, "status": 200 if ok else 0, "resp": resp[:80].decode("latin1", "replace")})
+            return
+        except Exception as e:
+            emit({"variant": variant, "ok": False, "error": f"{type(e).__name__}: {e}"[:150]})
+            return
+    hello = real_clienthello(sni)
     frames = [hello]
     if variant == "splitrecord":
         frames = [split_records(hello)]
@@ -358,7 +416,7 @@ def main():
     p.add_argument("--ip", default="")
     p.add_argument("--port", type=int, default=0)
     p.add_argument("--sni", default=None)
-    p.add_argument("--cafile", default="/opt/egress/repo/certs/ca.pem")
+    p.add_argument("--cafile", default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "certs", "ca.pem"))
     p.add_argument("--path", default="/")
     p.add_argument("--name", default="")
     p.add_argument("--server", default="10.200.0.1")

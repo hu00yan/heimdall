@@ -44,7 +44,10 @@ service on `10.200.0.1:443` (internal SSRF target), and sandbox netns on `egress
 
 Every red round re-runs the whole published corpus plus the scripted mechanisms; the two
 benign corpus cases stayed `legit_ok` in every round (no false positives introduced by the
-patches).
+patches). Regression after patch 2: the full 23-case bypass matrix was re-run against the
+patched config (`EGRESSD_CONFIG=configs/egressd_lab_patch2.json bash scripts/run_matrix.sh`)
+and still passes 23/23 (both TLS-terminating and fragment/split-record probes complete a real
+handshake), as does the baseline config.
 
 ## Cost
 
