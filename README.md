@@ -124,6 +124,27 @@ boxd machine exec egress-a -- 'cd /home/boxd/egress/repo/boxd-egress-testbed && 
 boxd machine exec egress-a -- 'cd /home/boxd/egress/repo/boxd-egress-testbed && sudo -E env REPO=$PWD bash scripts/sdn_scale_all.sh'
 ```
 
+## eBPF dataplane (second backend for the SDN overlay)
+
+See [docs/sdn-ebpf.md](docs/sdn-ebpf.md). Same controller/intent, `"backend": "ebpf"` selects a
+`tc` classifier (`sdn/bpf/sdn_tc.c`, attached via TCX to each endpoint veth) that resolves the
+workload identity from the veth ifindex and enforces the compiled policy from kernel maps
+(`ident_map`, `policy_map`, `egress_map`, per-CPU `stats_map`); the nftables backend stays the
+default and both are compared by `scripts/sdn_backend_compare.sh`.
+
+- Same functional suite **21/21 on both** backends (incl. per-link partition check).
+- Policy change at 6 endpoints: p50 67.7 ms (nftables) vs 66.4 ms (eBPF); at 240 endpoints
+  **74.8 ms vs 479.5 ms** — the eBPF map is rebuilt per apply and sized per identity x destination,
+  so eBPF loses big on update latency at scale (fine at small working sets).
+- Kernel memory for the eBPF maps: 120.6 MB memlock at default max_entries (reserved, not used).
+- Telemetry: `GET :8091/stats` gives per-identity pkts/bytes/drops counters and map info.
+
+```bash
+bash scripts/sdn_bpf_build.sh                 # clang -target bpf -> sdn/sdn_tc.o
+(cd sdn && GOFLAGS=-mod=mod go build -o sdnbin .)
+sudo -E env REPO=$PWD bash scripts/sdn_backend_compare.sh
+```
+
 ## Caveats
 
 - Enforcement is host-side nftables redirect + userspace L7 proxy + default-deny forward drop; the sandbox
