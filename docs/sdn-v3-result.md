@@ -31,6 +31,8 @@ with the nftables + broker path as the production path (eBPF stays the experimen
 | `tests/sdn_v3_ops.py` | **11/11** | unauth 401 on private start / grants / audit, health open; revoke cancels in-flight prepare (cancelled < 2 s), revoked grants refuse new requests; lease + confirm in status; deny holds with no controller |
 | `tests/sdn_v3_attack.py` | **19/21 matched**, 3 known gaps | see below |
 | `tests/sdn_v3_scope.py` | **12/12** | same-tenant different sessions and cross-tenant sessions have no default reach (loopback-only namespaces, no accept rules in the host deny table); a cache miss in the private phase is reported and never fetched; controller restart reloads the directory, re-pushes, the agent reconfirms, and the running private session is neither torn down nor re-opened |
+| `tests/sdn_v3_credential.py` | **10/10** | capability operation `fetch_approved_dependency(manifest_item_id)`: broker mints a 5 s single-use credential, injects it outside the sandbox, returns the item; the credential never reaches the sandbox (only a placeholder); general-forwarder, unlisted-item, wrong-operation and reused-grant calls refused |
+| `scripts/run_matrix.sh` | **23/23** | compat-mode SNI/Host egress matrix re-run at the v3 boundary (2026-12-30) — current number |
 | `sdn/virtax_adapter_test.go` | **5/5** | pure `PolicyDevice → virtax Rule list` function: `Egress=False` for no allows, explicit deny tail last, first-match semantics mirroring virtax's evaluator, 31 allows (+tail) fits / 32 overflows, domain policy kept out of the rule list |
 
 Headline (v3 boundary): **normal task 1/1, unauthorized deliveries 0/2**.
@@ -65,11 +67,7 @@ TLS/signing on the broker API.
 
 ## What remains (open list)
 
-- **Credential broker** — injecting a short-lived single-resource credential outside the sandbox
-  (with placeholder tokens the sandbox never sees a real secret); designed in the review, not
-  built.
-- **Model calls / logs / telemetry** — outbound channels of their own, not in this boundary or
-  these harnesses.
+- **Model calls / logs / telemetry** — outbound channels of their own; see the note below.
 - **Migration / old-instance cleanup** — moving a session and reclaiming the old namespace and its
   deny entry.
 - **Compat-mode SNI/Host egress re-run at the v3 boundary** — the 23-case matrix covers the
@@ -78,3 +76,21 @@ TLS/signing on the broker API.
   the per-session VM (boxd/virtax).
 - **Virtax cluster wiring** — the adapter is a pure function and unit-tested against the SDK's
   Rule/Egress semantics; it has not been exercised against a live virtax cluster.
+
+
+## What model calls, logs and telemetry would need
+
+- **Model calls** are an outbound capability like any other: a narrow broker operation
+  (`call_model(provider, model, prompt_ref)`) granted by the orchestrator with `max_calls`,
+  `max_tokens`, TTL and a budget, executed by the trusted broker outside the sandbox. The provider
+  credential is injected broker-side and never enters the sandbox (placeholder only). Because
+  prompts can contain the user's assets, the broker is the place for classification/redaction and
+  for logging prompt hashes; the response is written into the session input like any prepared
+  item. No general HTTPS from the compute namespace.
+- **Logs** stay local and trusted: the audit trail (session, grant id, operation, receiver, bytes,
+  sha256, outcome, deny reason) is written by the host/broker, append-only and redacted; the
+  sandbox cannot write to it, and it is not an outbound channel. Shipping them anywhere is done by
+  the trusted side after delivery.
+- **Telemetry** is counters, not payload: packet/byte/drop counters from the agent, grant and
+  refusal counters from the broker, exposed over the authenticated control API only; the sandbox
+  has no telemetry path out, and no content or prompt text is included.

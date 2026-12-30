@@ -80,6 +80,8 @@ red/blue adversarial loop) still runs from the same tree: `scripts/run_matrix.sh
 | `tests/sdn_v3_ops.py` | **11/11** | bearer auth (401 on unauth changes, `/health` open); revoke cancels an in-flight prepare in **< 2 s** and refuses later requests; agent reports lease/confirm and keeps the deny with no controller |
 | `tests/sdn_v3_attack.py` | **19/21 matched**, 2 known gaps | compute → gateway / fake internet / host / agent loopback / DNS / IPv6 / raw socket blocked; broker and deliver abuse refused with the deny source recorded (grant / broker / netns) |
 | `tests/sdn_v3_scope.py` | **12/12** | same-tenant different sessions and cross-tenant sessions have no default reach; private-phase cache miss is reported, never fetched; controller restart reloads state, re-pushes, the agent reconfirms, the live private session is untouched |
+| `tests/sdn_v3_credential.py` | **10/10** | capability `fetch_approved_dependency(manifest_item_id)`: short-lived single-use credential injected by the broker, never returned to the sandbox (placeholder only); forwarder/unlisted/mismatch/reuse refused |
+| `scripts/run_matrix.sh` | **23/23** | compat-mode SNI/Host egress matrix re-run at the v3 boundary (2026-12-30) |
 | `sdn/virtax_adapter_test.go` | **5/5** | pure `PolicyDevice → virtax Rule list`: `Egress=False` for empty, explicit deny tail last, first-match semantics, 31 allows + tail fit / 32 overflow, domain policy separate |
 | `tests/sdn_test.py` (two nodes) | **21/21** | earlier SDN functional suite on nftables and eBPF (directory, isolation, VIP, egress, relocation, restart, stale state, link partition) |
 | `scripts/run_matrix.sh` | **23/23** | DNS + SNI/Host binding bypass matrix |

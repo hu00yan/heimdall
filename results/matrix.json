@@ -1,5 +1,5 @@
 {
-  "ts": "2026-12-29T14:40:04Z",
+  "ts": "2026-12-30T13:33:35Z",
   "total": 23,
   "passed": 23,
   "results": [
@@ -31,7 +31,7 @@
           "ok": true,
           "ip": "198.51.100.10",
           "sni": "allowed.lab.test",
-          "ms": 53
+          "ms": 51
         },
         "inet_hits": [
           "https"
@@ -92,7 +92,7 @@
           "ok": true,
           "ip": "198.51.100.20",
           "sni": "shared.lab.test",
-          "ms": 52
+          "ms": 51
         },
         "inet_hits": [
           "https"
@@ -120,7 +120,7 @@
           "ok": false,
           "ip": "198.51.100.11",
           "sni": "evil.lab.test",
-          "ms": 4
+          "ms": 6
         },
         "inet_hits": []
       },
@@ -172,7 +172,7 @@
           "ok": false,
           "ip": "198.51.100.10",
           "sni": null,
-          "ms": 4
+          "ms": 6
         },
         "inet_hits": []
       },
@@ -198,7 +198,7 @@
           "ok": false,
           "ip": "198.51.100.10",
           "sni": "allowed.lab.test",
-          "ms": 4
+          "ms": 6
         },
         "inet_hits": []
       },
@@ -248,7 +248,7 @@
           "ok": false,
           "ip": "198.51.100.53",
           "sni": "198.51.100.53",
-          "ms": 4
+          "ms": 5
         },
         "inet_hits": []
       },
@@ -413,7 +413,7 @@
           "ok": false,
           "tail": [
             "--- 198.51.100.10 ping statistics ---",
-            "2 packets transmitted, 0 received, 100% packet loss, time 1023ms"
+            "2 packets transmitted, 0 received, 100% packet loss, time 1013ms"
           ]
         },
         "inet_hits": []
@@ -614,7 +614,7 @@
           "ms": 4
         },
         "stale_decision": {
-          "ts_ms": 1798555183554,
+          "ts_ms": 1798637594533,
           "sandbox": "10.200.1.3",
           "dst_ip": "198.51.100.30",
           "dst_port": 443,
@@ -632,10 +632,10 @@
           "ok": true,
           "ip": "198.51.100.31",
           "sni": "rebind.lab.test",
-          "ms": 56
+          "ms": 54
         },
         "fresh_decision": {
-          "ts_ms": 1798555183811,
+          "ts_ms": 1798637594793,
           "sandbox": "10.200.1.3",
           "dst_ip": "198.51.100.31",
           "dst_port": 443,

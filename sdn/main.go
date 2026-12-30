@@ -474,7 +474,9 @@ func runAgent(node, addr, listen, repo string) {
 	})
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) { fmt.Fprintln(w, "ok") })
 	newPrivateMgr().register(mux)
-	newBroker().register(mux)
+	broker := newBroker()
+	broker.register(mux)
+	broker.registerCapabilities(mux)
 	mux.HandleFunc("/stats", func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
 		ebp := a.ebp

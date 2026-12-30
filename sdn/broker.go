@@ -66,10 +66,13 @@ type Broker struct {
 	audit    []AuditRecord
 	counters map[string]int64
 	inflight map[string]context.CancelFunc
+	manifest map[string]ManifestItem
+	creds    map[string]int64 // short-lived credential id -> expiry (unix ms)
 }
 
 func newBroker() *Broker {
-	return &Broker{grants: map[string]*Grant{}, counters: map[string]int64{}, inflight: map[string]context.CancelFunc{}}
+	return &Broker{grants: map[string]*Grant{}, counters: map[string]int64{}, inflight: map[string]context.CancelFunc{},
+		manifest: map[string]ManifestItem{}, creds: map[string]int64{}}
 }
 
 func sha256hex(b []byte) string {
