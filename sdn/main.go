@@ -450,6 +450,7 @@ func runAgent(node, addr, listen, repo string) {
 		jsonOut(w, a.statusLocked())
 	})
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) { fmt.Fprintln(w, "ok") })
+	newPrivateMgr().register(mux)
 	mux.HandleFunc("/stats", func(w http.ResponseWriter, r *http.Request) {
 		a.mu.Lock()
 		ebp := a.ebp

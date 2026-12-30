@@ -1,0 +1,80 @@
+{
+  "ts": "2026-12-30T03:53:55Z",
+  "tests": [
+    {
+      "name": "private_session_started",
+      "pass": true,
+      "detail": {
+        "session": "pv1",
+        "netns": "sdn-prv-sdn-pv1",
+        "reserved_block": "10.240.1.0/24",
+        "phase": "compute",
+        "argv": [
+          "python3",
+          "-c",
+          "import time; time.sleep(90)"
+        ],
+        "pid": 121408,
+        "deny_installed_ms": 1798602835901,
+        "started_ms": 1798602835901,
+        "deny_before_start": true
+      }
+    },
+    {
+      "name": "namespace_has_only_loopback",
+      "pass": true,
+      "detail": [
+        "lo"
+      ]
+    },
+    {
+      "name": "deny_installed_before_process_start",
+      "pass": true,
+      "detail": {
+        "deny_ms": 1798602835901,
+        "started_ms": 1798602835901
+      }
+    },
+    {
+      "name": "host_deny_table_present",
+      "pass": true,
+      "detail": "p\n\t\tip daddr 10.240.1.0/24 counter packets 0 bytes 0 drop\n\t}\n\n\tchain input {\n\t\ttype filter hook input priority filter - 10; policy accept;\n\t\tip saddr 10.240.1.0/24 counter packets 0 bytes 0 drop\n\t}\n}\n"
+    },
+    {
+      "name": "no_path_out_of_namespace",
+      "pass": true,
+      "detail": "10.210.0.254 blocked OSError\n10.210.0.1 blocked OSError\n198.51.100.10 blocked OSError"
+    },
+    {
+      "name": "status_reports_private_session",
+      "pass": true,
+      "detail": {
+        "block": "10.240.1.0/24",
+        "deny_before_start": true,
+        "deny_installed_ms": 1798602835901,
+        "interfaces": [
+          "lo"
+        ],
+        "netns": "sdn-prv-sdn-pv1",
+        "phase": "compute",
+        "pid": 121408,
+        "running": true,
+        "session": "pv1",
+        "sessions": 1,
+        "started_ms": 1798602835901
+      }
+    },
+    {
+      "name": "stop_removes_namespace_and_deny",
+      "pass": true,
+      "detail": {
+        "stop": {
+          "stopped": "pv1"
+        },
+        "netns_list": "sdn-t1-b\nsdn-t1-a\nsdn-beta-app-1\nsdn-acme-web-3\nsdn-acme-web-1\nsb-1\ninet\nsdn-t2-ep-50\nsdn-t1-ep-49\nsdn-t0-ep-40\nsdn-t3-ep-3\nsdn-t2-ep-54\nsdn-t2-ep-46\nsdn-t2-ep-42\nsdn-t2-ep-14\nsdn-t0-ep-12\nsdn-t3-ep-1"
+      }
+    }
+  ],
+  "passed": 7,
+  "total": 7
+}
