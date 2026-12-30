@@ -1,0 +1,96 @@
+{
+  "ts": "2026-12-30T06:26:18Z",
+  "tests": [
+    {
+      "name": "unauth_private_start_rejected",
+      "pass": true,
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "name": "unauth_grant_rejected",
+      "pass": true,
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "name": "unauth_audit_rejected",
+      "pass": true,
+      "detail": {
+        "status": 401
+      }
+    },
+    {
+      "name": "health_open_for_probes",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "name": "auth_grant_accepted",
+      "pass": true,
+      "detail": {
+        "status": 200
+      }
+    },
+    {
+      "name": "revoke_cancels_inflight_prepare",
+      "pass": true,
+      "detail": {
+        "revoke": {
+          "at_ms": 1798611980433,
+          "inflight_cancelled": true,
+          "revoked": "gr-1798611979631923674"
+        },
+        "prepare_body": {
+          "error": "fetch: Get \"http://127.0.0.1:8098/slow.txt\": context canceled"
+        },
+        "cancelled_in_ms": 1.4
+      }
+    },
+    {
+      "name": "revoked_grant_refuses_new_requests",
+      "pass": true,
+      "detail": {
+        "error": "grant revoked"
+      }
+    },
+    {
+      "name": "revoked_deliver_grant_refuses",
+      "pass": true,
+      "detail": {
+        "error": "grant revoked"
+      }
+    },
+    {
+      "name": "status_reports_lease_and_confirm",
+      "pass": true,
+      "detail": {
+        "node": "egress-a",
+        "version": 0,
+        "applied_at_ms": -62135596800000,
+        "endpoints": 0,
+        "rule_lines": 0,
+        "egressd_ok": true,
+        "last_apply_ms": 0,
+        "lease_until_ms": 1798612038414,
+        "confirmed_ms": 1798611980436
+      }
+    },
+    {
+      "name": "deny_holds_without_controller",
+      "pass": true,
+      "detail": "10.210.0.254 blocked:OSError;198.51.100.10 blocked:OSError"
+    },
+    {
+      "name": "host_deny_intact_without_controller",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "passed": 11,
+  "total": 11
+}

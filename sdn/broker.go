@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -64,10 +65,11 @@ type Broker struct {
 	grants   map[string]*Grant
 	audit    []AuditRecord
 	counters map[string]int64
+	inflight map[string]context.CancelFunc
 }
 
 func newBroker() *Broker {
-	return &Broker{grants: map[string]*Grant{}, counters: map[string]int64{}}
+	return &Broker{grants: map[string]*Grant{}, counters: map[string]int64{}, inflight: map[string]context.CancelFunc{}}
 }
 
 func sha256hex(b []byte) string {
@@ -123,43 +125,57 @@ func (b *Broker) prepare(session, grantID string, item struct {
 	Sha256 string `json:"sha256"`
 }) (map[string]any, error) {
 	b.mu.Lock()
-	defer b.mu.Unlock()
 	g, err := b.consume(grantID, session, "prepare", "fetch_manifest_item", item.ID, "")
 	if err != nil {
 		b.auditLocked(AuditRecord{Session: session, Kind: "prepare", GrantID: grantID, Operation: "fetch_manifest_item",
 			Resource: item.ID, Outcome: "rejected", Reason: err.Error()})
+		b.mu.Unlock()
 		return nil, err
 	}
 	limit := g.MaxBytes
 	if limit <= 0 {
 		limit = prepareMaxDef
 	}
-	resp, err := http.Get(item.URL)
-	if err != nil {
+	ctx, cancel := context.WithCancel(context.Background())
+	b.inflight[grantID] = cancel
+	b.mu.Unlock()
+	defer func() {
+		b.mu.Lock()
+		delete(b.inflight, grantID)
+		b.mu.Unlock()
+		cancel()
+	}()
+
+	fail := func(reason string, bytes int64, sum string) (map[string]any, error) {
+		b.mu.Lock()
 		b.auditLocked(AuditRecord{Session: session, Kind: "prepare", GrantID: grantID, Operation: "fetch_manifest_item",
-			Resource: item.ID, Outcome: "rejected", Reason: "fetch: " + err.Error()})
-		return nil, fmt.Errorf("fetch %s: %v", item.URL, err)
+			Resource: item.ID, Bytes: bytes, Sha256: sum, Outcome: "rejected", Reason: reason})
+		b.mu.Unlock()
+		return nil, fmt.Errorf("%s", reason)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, "GET", item.URL, nil)
+	if err != nil {
+		return fail("bad url: "+err.Error(), 0, "")
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return fail("fetch: "+err.Error(), 0, "")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		b.auditLocked(AuditRecord{Session: session, Kind: "prepare", GrantID: grantID, Operation: "fetch_manifest_item",
-			Resource: item.ID, Outcome: "rejected", Reason: fmt.Sprintf("upstream status %d", resp.StatusCode)})
-		return nil, fmt.Errorf("upstream status %d", resp.StatusCode)
+		return fail(fmt.Sprintf("upstream status %d", resp.StatusCode), 0, "")
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
-		return nil, err
+		return fail("read: "+err.Error(), int64(len(data)), "")
 	}
 	if int64(len(data)) > limit {
-		b.auditLocked(AuditRecord{Session: session, Kind: "prepare", GrantID: grantID, Operation: "fetch_manifest_item",
-			Resource: item.ID, Bytes: int64(len(data)), Outcome: "rejected", Reason: "over max_bytes"})
-		return nil, fmt.Errorf("item larger than grant max_bytes %d", limit)
+		return fail("over max_bytes", int64(len(data)), "")
 	}
 	sum := sha256hex(data)
 	if item.Sha256 != "" && item.Sha256 != sum {
-		b.auditLocked(AuditRecord{Session: session, Kind: "prepare", GrantID: grantID, Operation: "fetch_manifest_item",
-			Resource: item.ID, Bytes: int64(len(data)), Sha256: sum, Outcome: "rejected", Reason: "digest mismatch"})
-		return nil, fmt.Errorf("digest mismatch: manifest %s got %s", item.Sha256, sum)
+		return fail("digest mismatch", int64(len(data)), sum)
 	}
 	dir := filepath.Join(sdnStateDir, "sessions", sanitize(session), "input")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -172,8 +188,10 @@ func (b *Broker) prepare(session, grantID string, item struct {
 	}
 	_ = os.Chmod(dst, 0o444)
 	_ = os.Chmod(dir, 0o555) // input is read-only for the untrusted compute phase
+	b.mu.Lock()
 	b.auditLocked(AuditRecord{Session: session, Kind: "prepare", GrantID: grantID, Operation: "fetch_manifest_item",
 		Resource: item.ID, Bytes: int64(len(data)), Sha256: sum, Outcome: "ok"})
+	b.mu.Unlock()
 	return map[string]any{"path": dst, "bytes": int64(len(data)), "sha256": sum}, nil
 }
 
@@ -258,7 +276,13 @@ func (b *Broker) register(mux *http.ServeMux) {
 		b.mu.Lock()
 		if g, ok := b.grants[req.GrantID]; ok {
 			g.RevokedMS = time.Now().UnixMilli()
-			jsonOut(w, map[string]any{"revoked": req.GrantID, "at_ms": g.RevokedMS})
+			cancelled := false
+			if cancel, ok := b.inflight[req.GrantID]; ok {
+				cancel()
+				cancelled = true
+				b.counters["revoked_inflight_cancelled"]++
+			}
+			jsonOut(w, map[string]any{"revoked": req.GrantID, "at_ms": g.RevokedMS, "inflight_cancelled": cancelled})
 		} else {
 			jsonOut(w, map[string]any{"error": "unknown grant"})
 		}

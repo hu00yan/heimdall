@@ -124,16 +124,36 @@ type PersistState struct {
 }
 
 type NodeStatus struct {
-	Node        string `json:"node"`
-	Version     int64  `json:"version"`
-	AppliedAtMS int64  `json:"applied_at_ms"`
-	Endpoints   int    `json:"endpoints"`
-	RuleLines   int    `json:"rule_lines"`
-	EgressdOK   bool   `json:"egressd_ok"`
-	LastApplyMS int64  `json:"last_apply_ms"`
+	Node         string `json:"node"`
+	Version      int64  `json:"version"`
+	AppliedAtMS  int64  `json:"applied_at_ms"`
+	Endpoints    int    `json:"endpoints"`
+	RuleLines    int    `json:"rule_lines"`
+	EgressdOK    bool   `json:"egressd_ok"`
+	LastApplyMS  int64  `json:"last_apply_ms"`
+	LeaseUntilMS int64  `json:"lease_until_ms"`
+	ConfirmedMS  int64  `json:"confirmed_ms"`
 }
 
 // ---------------- helpers ----------------
+
+var authToken = os.Getenv("SDN_AUTH_TOKEN")
+
+// requireAuth rejects every request without the bearer token when SDN_AUTH_TOKEN
+// is set (control-plane and node agents alike). /health stays open for probes.
+func requireAuth(mux *http.ServeMux) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if authToken == "" || r.URL.Path == "/health" {
+			mux.ServeHTTP(w, r)
+			return
+		}
+		if r.Header.Get("Authorization") != "Bearer "+authToken {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		mux.ServeHTTP(w, r)
+	})
+}
 
 func runCmd(name string, args ...string) (string, error) {
 	cmd := exec.Command(name, args...)
@@ -193,6 +213,7 @@ type Agent struct {
 	vipRoutes  map[string]bool
 	ebp        *ebpfBackend
 	bpfObj     string
+	leaseUntil int64
 }
 
 func (a *Agent) ensureBridge(ns NodeState) {
@@ -415,6 +436,7 @@ func (a *Agent) apply(ns NodeState) (NodeStatus, error) {
 		log.Printf("egressd policy push failed: %v", err)
 	}
 	a.version = ns.Version
+	a.leaseUntil = time.Now().Add(60 * time.Second).UnixMilli()
 	a.appliedAt = time.Now()
 	a.lastApply = time.Since(start)
 	return a.statusLocked(), nil
@@ -422,11 +444,12 @@ func (a *Agent) apply(ns NodeState) (NodeStatus, error) {
 
 func (a *Agent) statusLocked() NodeStatus {
 	return NodeStatus{Node: a.node, Version: a.version, AppliedAtMS: a.appliedAt.UnixMilli(),
-		Endpoints: len(a.endpoints), RuleLines: a.ruleLines, EgressdOK: true, LastApplyMS: a.lastApply.Milliseconds()}
+		Endpoints: len(a.endpoints), RuleLines: a.ruleLines, EgressdOK: true, LastApplyMS: a.lastApply.Milliseconds(),
+		LeaseUntilMS: a.leaseUntil, ConfirmedMS: time.Now().UnixMilli()}
 }
 
 func runAgent(node, addr, listen, repo string) {
-	a := &Agent{node: node, repo: repo, endpoints: map[string]EndpointSpec{}, bpfObj: filepath.Join(repo, "sdn", "sdn_tc.o")}
+	a := &Agent{node: node, repo: repo, endpoints: map[string]EndpointSpec{}, bpfObj: filepath.Join(repo, "sdn", "sdn_tc.o"), leaseUntil: time.Now().Add(60 * time.Second).UnixMilli()}
 	if err := a.ensureEgressd(); err != nil {
 		log.Printf("egressd start: %v", err)
 	}
@@ -489,7 +512,7 @@ func runAgent(node, addr, listen, repo string) {
 		jsonOut(w, map[string]any{"out": string(out), "err": fmt.Sprint(err)})
 	})
 	log.Printf("sdna node=%s addr=%s listen=%s", node, addr, listen)
-	log.Fatal(http.ListenAndServe(listen, mux))
+	log.Fatal(http.ListenAndServe(listen, requireAuth(mux)))
 }
 
 // ---------------- controller ----------------
@@ -918,7 +941,7 @@ func runController(listen, statePath, nodesFlag string) {
 			"identities": len(c.state.Identities), "nodes": c.nodeStatus})
 	})
 	log.Printf("sdnc listen=%s nodes=%d", listen, len(c.nodes))
-	log.Fatal(http.ListenAndServe(listen, mux))
+	log.Fatal(http.ListenAndServe(listen, requireAuth(mux)))
 }
 
 func (c *Controller) reconcile() {
