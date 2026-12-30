@@ -84,3 +84,56 @@ flowchart LR
 7. **IPv6** is not filtered by either dataplane (overlay is IPv4-only), and SNI-level egress policy
    is still userspace (egressd), not in the kernel.
 8. **Trust model**: the controller API has no auth — it assumes a trusted management network.
+
+---
+
+# Appendix — Open questions for reviewers
+
+**Context.** This SDN is the network half of a sandbox for agents that run tools or write code.
+Storage is solved; network control is the gap. Whatever the sandbox produces — a game, a dataset, a
+file — is the user's asset and must not leave; with or without a secret inside it. This design is
+meant to supply **capability + policy configuration**; what the policy should say is left to
+whoever configures it. Working first principle: **outbound exfiltration of secrets (and assets) is
+the hardest and most important piece.**
+
+**What exists today (for grounding, not as an answer).** Declarative per-tenant reachability and
+egress allowlists compiled per node; default-deny in the kernel; an egress path that already binds
+SNI/Host to the DNS answers handed to that sandbox (the 23/23 bypass matrix above covers IP
+literals, unlisted SNI, Host spoofing, DoH/DoT, QUIC, ECH, no-SNI); two interchangeable dataplanes
+(nftables and eBPF/tc) with identity from the veth ifindex; single controller, two virtualised hosts.
+
+1. **Minimal egress when the sandbox holds no secret.** Is the right architecture a credential
+   broker / egress proxy that injects auth only for allowed hosts, so the sandbox only ever sees
+   placeholder tokens? What does that design require (token format, per-session minting, scope,
+   revocation), and where does the broker itself get compromised?
+
+2. **When the sandbox must hold a secret** (it calls an API directly), what attack surface remains —
+   DNS exfiltration, SNI/Host swapping, timing and size covert channels, prompt-injection-driven
+   POSTs to an *allowed* host, content fingerprinting of known secret/asset material? Which of
+   these can kernel L3/L4 enforcement actually close, and which need L7 content inspection?
+
+3. **Where should enforcement live** — in the eBPF `tc` layer, or in a userspace egress proxy with an
+   L7 SNI/Host allowlist and a controlled DNS resolver? Give the honest case for each (latency,
+   bypass surface, statefulness, debuggability, what each cannot see), and say whether the answer
+   differs for "no secret in the sandbox" vs "secret in the sandbox".
+
+4. **Asset protection.** Should the sandbox network treat the *content* of what leaves as policy
+   material — per-session data classification, content-hash matching against known assets/secret
+   material, bandwidth and rate caps, full audit of what went out to which host? What is realistic
+   in v1, and what is theatre?
+
+5. **Scope for v1.** If this is a sandbox network layer rather than a general SDN product, what
+   should be cut — the second dataplane, services/VIPs, IPv6, SNI handling, controller HA, API auth
+   — and what is the smallest useful thing that still proves the idea?
+
+6. **Where policy and capability live.** Per-session / per-tool grants issued by the orchestrator,
+   per-tenant defaults, or operator-authored intent? Who configures them, what is the grant's
+   lifetime, and how is revocation expressed in this model?
+
+7. **Cut first, build first, success metric.** What would you remove from the current design first,
+   what would you build first, and what is the right way to measure success (a measured bypass
+   matrix, policy-change install latency, or something about the asset/secret path)?
+
+8. **Question to the reviewer.** Place yourself in the author's seat: what would you cut, what
+   would you build first, and what is the minimum that actually solves asset + secret exfiltration
+   for agent sandboxes?
