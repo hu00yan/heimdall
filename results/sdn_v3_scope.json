@@ -1,0 +1,114 @@
+{
+  "ts": "2026-12-30T09:33:32Z",
+  "tests": [
+    {
+      "name": "same_tenant_sessions_no_default_reach",
+      "pass": true,
+      "detail": {
+        "other_session_loopback": "blocked:ConnectionRefusedError",
+        "other_session_file": "blocked:FileNotFoundError"
+      },
+      "gap": false
+    },
+    {
+      "name": "host_deny_has_no_accept_for_sessions",
+      "pass": true,
+      "detail": {
+        "drop_rules": 6,
+        "accept_rules": false
+      },
+      "gap": false
+    },
+    {
+      "name": "cross_tenant_sessions_isolated",
+      "pass": true,
+      "detail": {
+        "acme_ifaces": 1,
+        "beta_ifaces": 1
+      },
+      "gap": false
+    },
+    {
+      "name": "same_tenant_sessions_share_host_filesystem",
+      "pass": true,
+      "detail": "reading another session's work file from a sibling namespace succeeds: a netns does not isolate the filesystem",
+      "gap": true
+    },
+    {
+      "name": "private_cache_miss_reports_missing",
+      "pass": true,
+      "detail": {
+        "dep": "present",
+        "other": "MISSING",
+        "fetch": "blocked:ConnectionRefusedError"
+      },
+      "gap": false
+    },
+    {
+      "name": "private_cache_miss_never_fetches",
+      "pass": true,
+      "detail": {
+        "dep": "present",
+        "other": "MISSING",
+        "fetch": "blocked:ConnectionRefusedError"
+      },
+      "gap": false
+    },
+    {
+      "name": "preparer_will_not_fetch_on_cache_miss",
+      "pass": true,
+      "detail": {
+        "error": "unknown grant"
+      },
+      "gap": false
+    },
+    {
+      "name": "controller_up",
+      "pass": true,
+      "detail": null,
+      "gap": false
+    },
+    {
+      "name": "controller_pushed_to_agent",
+      "pass": true,
+      "detail": {
+        "agent": 2,
+        "ctrl": 2
+      },
+      "gap": false
+    },
+    {
+      "name": "restart_reloads_directory",
+      "pass": true,
+      "detail": [
+        "t1:a"
+      ],
+      "gap": false
+    },
+    {
+      "name": "restart_repushes_and_agent_reconfirms",
+      "pass": true,
+      "detail": {
+        "before": 1798623215962,
+        "after": 1798623217008,
+        "version": 2
+      },
+      "gap": false
+    },
+    {
+      "name": "restart_does_not_reopen_or_teardown_private_session",
+      "pass": true,
+      "detail": {
+        "netns_ok": true,
+        "interfaces": 1,
+        "nft_ok": true
+      },
+      "gap": false
+    }
+  ],
+  "passed": 12,
+  "total": 12,
+  "gaps": [
+    "same_tenant_sessions_share_host_filesystem"
+  ]
+}

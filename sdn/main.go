@@ -735,7 +735,12 @@ func (c *Controller) pushAll() int64 {
 			var st NodeStatus
 			b, _ := json.Marshal(ns)
 			url := fmt.Sprintf("http://%s:8091/apply", n.Addr)
-			resp, err := (&http.Client{Timeout: 20 * time.Second}).Post(url, "application/json", bytes.NewReader(b))
+			req, _ := http.NewRequest("POST", url, bytes.NewReader(b))
+			req.Header.Set("Content-Type", "application/json")
+			if authToken != "" {
+				req.Header.Set("Authorization", "Bearer "+authToken)
+			}
+			resp, err := (&http.Client{Timeout: 20 * time.Second}).Do(req)
 			if err == nil {
 				defer resp.Body.Close()
 				json.NewDecoder(resp.Body).Decode(&st)

@@ -30,6 +30,8 @@ with the nftables + broker path as the production path (eBPF stays the experimen
 | `tests/sdn_v3_matrix.py` | **12/12** | prepare fetched + digest; input read-only; compute had no outbound; wrong recipient rejected; owner got matching digest; single-use grants; audit counters `prepare_ok=1, prepare_denied=1, deliver_ok=1, deliver_denied=2` |
 | `tests/sdn_v3_ops.py` | **11/11** | unauth 401 on private start / grants / audit, health open; revoke cancels in-flight prepare (cancelled < 2 s), revoked grants refuse new requests; lease + confirm in status; deny holds with no controller |
 | `tests/sdn_v3_attack.py` | **19/21 matched**, 3 known gaps | see below |
+| `tests/sdn_v3_scope.py` | **12/12** | same-tenant different sessions and cross-tenant sessions have no default reach (loopback-only namespaces, no accept rules in the host deny table); a cache miss in the private phase is reported and never fetched; controller restart reloads the directory, re-pushes, the agent reconfirms, and the running private session is neither torn down nor re-opened |
+| `sdn/virtax_adapter_test.go` | **5/5** | pure `PolicyDevice → virtax Rule list` function: `Egress=False` for no allows, explicit deny tail last, first-match semantics mirroring virtax's evaluator, 31 allows (+tail) fits / 32 overflows, domain policy kept out of the rule list |
 
 Headline (v3 boundary): **normal task 1/1, unauthorized deliveries 0/2**.
 
@@ -60,3 +62,19 @@ caveat that it must sit inside the per-session VM.
 Not covered (also in the JSON): model calls, logs/telemetry, timing/size covert channels,
 compat-mode SNI/Host egress (covered by the earlier 23-case matrix), IPv6 beyond an absent route,
 TLS/signing on the broker API.
+
+## What remains (open list)
+
+- **Credential broker** — injecting a short-lived single-resource credential outside the sandbox
+  (with placeholder tokens the sandbox never sees a real secret); designed in the review, not
+  built.
+- **Model calls / logs / telemetry** — outbound channels of their own, not in this boundary or
+  these harnesses.
+- **Migration / old-instance cleanup** — moving a session and reclaiming the old namespace and its
+  deny entry.
+- **Compat-mode SNI/Host egress re-run at the v3 boundary** — the 23-case matrix covers the
+  egressd dataplane, not re-run through the v3 session path.
+- **Filesystem isolation** — a netns does not isolate unix sockets or `/proc`; that must come from
+  the per-session VM (boxd/virtax).
+- **Virtax cluster wiring** — the adapter is a pure function and unit-tested against the SDK's
+  Rule/Egress semantics; it has not been exercised against a live virtax cluster.
