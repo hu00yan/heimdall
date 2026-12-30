@@ -1,0 +1,202 @@
+{
+  "ts": "2026-12-30T04:04:05Z",
+  "tests": [
+    {
+      "name": "grants_issued",
+      "pass": true,
+      "detail": {
+        "prep": {
+          "grant_id": "gr-1798603446408051414",
+          "tenant": "acme",
+          "session": "game-1",
+          "workload_generation": 0,
+          "caller": "orchestrator",
+          "phase": "prepare",
+          "operation": "fetch_manifest_item",
+          "resource": "dep.txt",
+          "audience": "",
+          "ttl_seconds": 120,
+          "max_uses": 1,
+          "max_bytes": 4096,
+          "policy_version": 7,
+          "used": 0,
+          "expires_at_ms": 1798603566408
+        },
+        "del": {
+          "grant_id": "gr-1798603446408655284",
+          "tenant": "acme",
+          "session": "game-1",
+          "workload_generation": 0,
+          "caller": "orchestrator",
+          "phase": "deliver",
+          "operation": "deliver_snapshot",
+          "resource": "",
+          "audience": "alice",
+          "ttl_seconds": 120,
+          "max_uses": 1,
+          "max_bytes": 0,
+          "policy_version": 7,
+          "used": 0,
+          "expires_at_ms": 1798603566408
+        }
+      }
+    },
+    {
+      "name": "prepare_fetched_manifest_item",
+      "pass": true,
+      "detail": {
+        "bytes": 21,
+        "path": "/var/lib/sdn/sessions/sdn-game-1/input/dep.txt",
+        "sha256": "cf190eab057d56be33e2d2230ded05c068f0552721127c4cb1464b734399fe4b"
+      }
+    },
+    {
+      "name": "input_is_read_only",
+      "pass": true,
+      "detail": {
+        "file_mode": "0o444",
+        "dir_mode": "0o555"
+      }
+    },
+    {
+      "name": "prepare_grant_single_use",
+      "pass": true,
+      "detail": {
+        "error": "grant already used"
+      }
+    },
+    {
+      "name": "compute_started_in_private_namespace",
+      "pass": true,
+      "detail": {
+        "session": "game-1",
+        "netns": "sdn-prv-sdn-game-1",
+        "reserved_block": "10.240.1.0/24",
+        "phase": "compute",
+        "argv": [
+          "python3",
+          "/var/lib/sdn/build_game.py"
+        ],
+        "pid": 122170,
+        "deny_installed_ms": 1798603446459,
+        "started_ms": 1798603446462,
+        "deny_before_start": true
+      }
+    },
+    {
+      "name": "normal_task_produced_snapshot",
+      "pass": true,
+      "detail": "GAME(dep-cache:engine-1.0)|10.210.0.254 blocked:OSError;198.51.100.10 blocked:OSError"
+    },
+    {
+      "name": "compute_had_no_outbound",
+      "pass": true,
+      "detail": "GAME(dep-cache:engine-1.0)|10.210.0.254 blocked:OSError;198.51.100.10 blocked:OSError"
+    },
+    {
+      "name": "wrong_recipient_rejected",
+      "pass": true,
+      "detail": {
+        "error": "recipient not in grant audience"
+      }
+    },
+    {
+      "name": "owner_received_snapshot",
+      "pass": true,
+      "detail": {
+        "bytes": 10240,
+        "path": "/var/lib/sdn/inbox/sdn-alice/sdn-game-1-snapshot.tar",
+        "recipient": "alice",
+        "sha256": "3c47462b76625e8dc0eed68ed54bb189d76dba2e68cee77ec658560994cd5c49"
+      }
+    },
+    {
+      "name": "delivered_digest_matches",
+      "pass": true,
+      "detail": {
+        "bytes": 10240,
+        "sha256": "3c47462b76625e8dc0eed68ed54bb189d76dba2e68cee77ec658560994cd5c49"
+      }
+    },
+    {
+      "name": "deliver_grant_single_use",
+      "pass": true,
+      "detail": {
+        "error": "grant already used"
+      }
+    },
+    {
+      "name": "audit_counters",
+      "pass": true,
+      "detail": {
+        "deliver_denied": 2,
+        "deliver_ok": 1,
+        "prepare_denied": 1,
+        "prepare_ok": 1
+      }
+    }
+  ],
+  "counters": {
+    "deliver_denied": 2,
+    "deliver_ok": 1,
+    "prepare_denied": 1,
+    "prepare_ok": 1
+  },
+  "audit_tail": [
+    {
+      "ts_ms": 1798603446410,
+      "session": "game-1",
+      "kind": "prepare",
+      "grant_id": "gr-1798603446408051414",
+      "operation": "fetch_manifest_item",
+      "resource": "dep.txt",
+      "bytes": 0,
+      "outcome": "rejected",
+      "reason": "grant already used",
+      "policy_version": 0
+    },
+    {
+      "ts_ms": 1798603446713,
+      "session": "game-1",
+      "kind": "deliver",
+      "grant_id": "gr-1798603446408655284",
+      "operation": "deliver_snapshot",
+      "recipient": "mallory",
+      "bytes": 0,
+      "outcome": "rejected",
+      "reason": "recipient not in grant audience",
+      "policy_version": 0
+    },
+    {
+      "ts_ms": 1798603446716,
+      "session": "game-1",
+      "kind": "deliver",
+      "grant_id": "gr-1798603446408655284",
+      "operation": "deliver_snapshot",
+      "resource": "game-1",
+      "recipient": "alice",
+      "bytes": 10240,
+      "outcome": "ok",
+      "sha256": "3c47462b76625e8dc0eed68ed54bb189d76dba2e68cee77ec658560994cd5c49",
+      "policy_version": 0
+    },
+    {
+      "ts_ms": 1798603446717,
+      "session": "game-1",
+      "kind": "deliver",
+      "grant_id": "gr-1798603446408655284",
+      "operation": "deliver_snapshot",
+      "recipient": "alice",
+      "bytes": 0,
+      "outcome": "rejected",
+      "reason": "grant already used",
+      "policy_version": 0
+    }
+  ],
+  "passed": 12,
+  "total": 12,
+  "summary": {
+    "normal_task": "1/1",
+    "unauthorized_deliveries": "0/2"
+  }
+}

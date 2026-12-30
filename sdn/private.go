@@ -110,9 +110,12 @@ func (p *privateMgr) start(session string, argv []string) (*privateSession, erro
 	}
 	s.DenyInstalledMS = time.Now().UnixMilli()
 
-	// 3. start the workload inside the namespace
+	// 3. start the workload inside the namespace, from its own work directory
+	sessDir := sdnStateDir + "/sessions/" + sanitize(session)
+	runCmd("mkdir", "-p", sessDir+"/work", sessDir+"/snapshot")
 	args := append([]string{"netns", "exec", ns}, argv...)
 	cmd := exec.Command("ip", args...)
+	cmd.Dir = sessDir + "/work"
 	if err := cmd.Start(); err != nil {
 		delete(p.sessions, session)
 		_ = p.applyDeny()
