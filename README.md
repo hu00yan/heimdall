@@ -1,153 +1,121 @@
-# boxd-egress-testbed
+# boxd-egress-testbed — an SDN for agent sandboxes
 
-An egress-interception testbed for sandbox networks: enforce **default-deny** domain policy with
-**DNS + TLS-SNI binding** and measure the bypass matrix, control arms, scale and a multi-node k3s network.
-Runs on two boxd machines (`egress-a` sandbox host, `egress-b` k3s agent / peer).
+Network control for a sandbox that runs untrusted agent tools. It exists because a sandbox that
+can reach the internet can also leak what it was given: the job is to let the agent do its work
+while keeping the user's assets from leaving unapproved.
 
+The product boundary (design v3) splits the job in three, and no layer substitutes for another:
+
+| phase | who | what it may do |
+|---|---|---|
+| **prepare** | trusted | fetch the inputs listed in an approved manifest into a **read-only** input under an explicit grant (digest checked, `max_bytes` enforced) |
+| **compute** | untrusted | read the input and work — with **no outbound network at all** (namespace with loopback only) |
+| **deliver** | trusted, separate | hand an **immutable snapshot** back to the owner only, under a one-time grant |
+
+Everything else in the repo is the machinery behind that: a control plane (intent → compile →
+versioned per-device policy), two dataplanes (nftables — the production path — and a
+tc/eBPF reference backend), an L7 egress module (DNS + SNI/Host binding through `egressd`), a
+session/identity directory, grants, audit and counters, and the harnesses that attack it.
+
+## What is new vs virtax's own networking
+
+virtax's `Network` primitive already gives private nets with per-device egress `Rule`s enforced by
+host eBPF, plus its own cross-host tunnel and ingress. So we do **not** rebuild that. What this
+repo adds on top:
+
+- **The prepare / compute / deliver boundary** — virtax can express "where a connection may go";
+  only a boundary like this answers "what may leave": inputs come in through a trusted preparer,
+  compute has no path out, results leave only as a checked snapshot to the owner.
+- **Grants** as first-class objects (`grant_id, tenant, session, phase, operation, resource,
+  audience, ttl_seconds, max_uses, max_bytes, policy_version`) with a single `consume()` that
+  refuses unknown / revoked / expired / wrong-phase / wrong-resource / reused / wrong-audience
+  requests, cancels in-flight work on revoke and audits every refusal.
+- **Explicit deny tail** — virtax's rule model allows what no rule matches; the compiler ends every
+  produced rule list with a deny-all, so both substrates have the same default-deny.
+- **L7 domain policy** — DNS-answer + SNI/Host binding (no IP literals, no unlisted SNI, no Host
+  spoofing, no DoH/DoT/QUIC/ECH; measured 23/23 in the bypass matrix). virtax's rules are L3/L4.
+- **The attack suite and the numbers** — an adversarial matrix written against this boundary,
+  with the deny source recorded for each case, and the measured revocation path.
+
+See [`docs/sdn-three-layers.md`](docs/sdn-three-layers.md) (architecture + reviewer appendix),
+[`docs/sdn-two-layers.md`](docs/sdn-two-layers.md) (control + swappable adapter),
+[`docs/sdn-v3-plan.md`](docs/sdn-v3-plan.md) (the v3 boundary) and
+[`docs/sdn-v3-result.md`](docs/sdn-v3-result.md) (one-page result).
+
+## Run it (on egress-a, as root, a couple of commands)
+
+```bash
+cd /home/boxd/egress/repo/boxd-egress-testbed
+
+# 1. build the node agent (Go 1.25 toolchain via GOTOOLCHAIN, no cluster needed)
+(cd sdn && GOTOOLCHAIN=go1.25.0 GOFLAGS=-mod=mod go build -o sdnbin .)
+
+# 2. start the agent (bearer auth is on when SDN_AUTH_TOKEN is set)
+sudo bash scripts/sdn_start.sh agent egress-a
+
+# 3. the v3 boundary: private session, prepare/compute/deliver, ops, attacks
+sudo -E env REPO=$PWD python3 tests/sdn_private_test.py   # 7/7
+sudo -E env REPO=$PWD python3 tests/sdn_v3_matrix.py      # 12/12  (starts its own fake upstream + inbox)
+sudo -E env REPO=$PWD python3 tests/sdn_v3_ops.py         # 11/11  (starts its own agent with a token)
+sudo -E env REPO=$PWD python3 tests/sdn_v3_attack.py      # 19/21 + 2 known gaps
 ```
-sandbox netns sb-N (10.200.x.y) --veth--> br-lab (host)
-   |                                           |
-   | UDP/TCP 53  ----------------------------->| nft redirect -> egressd DNS (per-sandbox bindings)
-   | TCP 80/443  ----------------------------->| nft redirect -> egressd SNI proxy
-   | anything else ---------------------------->| nft forward  -> DROP (default deny)
-   |                                           |                |
-   +-- inet netns 198.51.100.0/24 (fake internet: TLS/HTTP sites, external DNS/DoT/DoH, UDP 443)
-```
 
-Policy decision for an allowed connection: `sni in policy` **and** `dst_ip in DNS answers given to this
-sandbox for sni` **and** binding not expired. No SNI, ECH, malformed/truncated ClientHello, IPv6,
-raw sockets, alternate ports, DoT/DoH, QUIC/UDP-443, ICMP are all denied.
+Each harness writes `results/<name>.json` and prints its own pass/fail lines; `sdn_v3_ops.py` and
+`sdn_v3_attack.py` start and stop their own agent, so run them one at a time. The earlier
+two-node pieces (overlay, intent compile, both dataplanes) need `egress-b` alive with a held
+session: `boxd machine exec egress-b -- 'sudo bash scripts/sdn_b_session.sh 300'`, then
+`sudo -E env REPO=$PWD bash scripts/sdn_run_all.sh` (21/21 functional suite) and
+`scripts/sdn_backend_compare.sh` (nftables vs eBPF: latency, isolation at 240 endpoints).
 
-## Contents
+The older egress testbed (SNI/DNS-binding bypass matrix, control arms, scale sweep, k8s, the
+red/blue adversarial loop) still runs from the same tree: `scripts/run_matrix.sh` (23/23),
+`tests/arms.py`, `tests/scale_sweep.py`, `tests/k8s_test.py`, `scripts/run_loop.sh`.
+
+## One-page result (egress-a, synthetic assets, controlled fake upstream, fake inbox)
+
+| harness | result | what it shows |
+|---|---|---|
+| `tests/sdn_private_test.py` | **7/7** | private namespace has only `lo`; host deny installed before the workload starts; no path to gateway / host / fake internet; stop cleans up |
+| `tests/sdn_v3_matrix.py` | **12/12** | prepare fetched one manifest item (digest checked, input read-only); compute had no outbound; wrong recipient rejected; owner received a matching snapshot; single-use grants; audit counters `prepare_ok=1, prepare_denied=1, deliver_ok=1, deliver_denied=2` |
+| `tests/sdn_v3_ops.py` | **11/11** | bearer auth (401 on unauth changes, `/health` open); revoke cancels an in-flight prepare in **< 2 s** and refuses later requests; agent reports lease/confirm and keeps the deny with no controller |
+| `tests/sdn_v3_attack.py` | **19/21 matched**, 2 known gaps | compute → gateway / fake internet / host / agent loopback / DNS / IPv6 / raw socket blocked; broker and deliver abuse refused with the deny source recorded (grant / broker / netns) |
+| `tests/sdn_test.py` (two nodes) | **21/21** | earlier SDN functional suite on nftables and eBPF (directory, isolation, VIP, egress, relocation, restart, stale state, link partition) |
+| `scripts/run_matrix.sh` | **23/23** | DNS + SNI/Host binding bypass matrix |
+
+Headline: **normal task 1/1, unauthorized deliveries 0/2.**
+
+## Known gaps and what is not covered
+
+- **A private netns does not isolate the filesystem.** From the private namespace a shared unix
+  socket on the host and host `/proc` are reachable (recorded as `gap: true` in
+  `results/sdn_v3_attack.json`). Those sit inside the **VM boundary** on boxd/virtax — the netns
+  is a network primitive, not a full sandbox, and must run inside the per-session VM.
+- Not covered by these harnesses: model calls, logs and telemetry channels; timing/size covert
+  channels; compat-mode SNI/Host egress at the v3 boundary (it is covered by the earlier 23-case
+  matrix, not re-run here); IPv6 beyond an absent route; TLS or signing on the broker API
+  (bearer token only); who is allowed to issue grants.
+- The eBPF backend is an experimental reference, not the production path (it loses on
+  policy-update latency at scale: 479 ms p50 at 240 endpoints vs 75 ms for nftables).
+
+## Repo map
 
 | path | what |
 |---|---|
-| `main.go`, `proxy.go`, `dns.go`, `tlshello.go`, `config.go` | `egressd`: DNS resolver with per-sandbox bindings, transparent SNI/Host proxy, policy API (`:8080`) |
-| `inet_server.py` | fake internet inside the `inet` netns (TLS/HTTP origin, DNS, DoT, UDP 443) |
-| `scripts/fabric.sh` | single-host sandbox netns/veth fabric + nft redirect/default-deny |
-| `scripts/certs.sh` | lab CA + wildcard cert |
-| `scripts/run_matrix.sh` | one-command bypass matrix (`tests/matrix.py`) |
-| `tests/scale_sweep.py`, `tests/burst.py` | 50→400 sandboxes, 10k-rule policy, burst throughput |
-| `tests/arms.py` | control arms: DNS+SNI binding vs SNI-only proxy vs nftables L3 allowlist |
-| `scripts/k8s_egress_setup.sh`, `tests/k8s_test.py`, `k8s/apps.yaml` | multi-node k3s pod egress policy test |
-| `scripts/multinode_fabric.sh`, `scripts/vxlan_fabric.sh` | cross-host sandbox fabric scripts |
-| `tests/adversarial_loop.py`, `configs/egressd_lab_*.json`, `bench/` | red/blue adversarial loop + published agent-egress-bench ssrf-bypass corpus |
-| `sdn/main.go`, `scripts/sdn_start.sh`, `scripts/sdn_run_all.sh`, `scripts/sdn_scale_all.sh`, `tests/sdn_test.py`, `tests/sdn_scale.py` | SDN control plane + multi-tenant overlay (identity directory, intent → nftables ACLs, service VIPs, WireGuard L3, egress via egressd) |
-| `results/*.json`, `docs/results.md`, `docs/adversarial-loop.md`, `docs/sdn.md` | measured results |
+| `sdn/main.go` | controller (intent → compile → per-node policy, identity directory, relocation) + node agent (`/apply`, `/status`, `/nsrun`) |
+| `sdn/private.go` | private session: loopback-only netns, host deny before start, status/stop |
+| `sdn/broker.go` | grants, trusted prepare, trusted deliver, audit and counters, revocation cancels in-flight work |
+| `sdn/ebpf_linux.go`, `sdn/bpf/sdn_tc.c` | tc/eBPF reference dataplane (identity from veth ifindex, policy/egress/stats maps) |
+| `main.go`, `proxy.go`, `dns.go`, `tlshello.go` | `egressd`: DNS resolver with per-sandbox bindings, transparent SNI/Host proxy |
+| `scripts/` | `sdn_start.sh`, `sdn_run_all.sh`, `sdn_scale_all.sh`, `sdn_backend_compare.sh`, `sdn_bpf_build.sh`, `sdn_b_session.sh`, `run_matrix.sh`, `fabric.sh`, `run_loop.sh`, … |
+| `tests/` | `sdn_private_test.py`, `sdn_v3_matrix.py`, `sdn_v3_ops.py`, `sdn_v3_attack.py`, `sdn_test.py`, `sdn_scale.py`, `matrix.py`, `arms.py`, `scale_sweep.py`, `k8s_test.py`, `adversarial_loop.py` |
+| `docs/` | `sdn-v3-plan.md`, `sdn-v3-result.md`, `sdn-three-layers.md`, `sdn-two-layers.md`, `sdn.md`, `sdn-ebpf.md`, `results.md`, `adversarial-loop.md` |
+| `results/` | measured JSON for every harness above |
 
-## Rerun (from the Mac, boxd CLI signed in)
+## Caveats of the environment
 
-Copy the repo to `egress-a` and run a harness in one `boxd machine exec` session:
-
-```bash
-# 1. sync (from the repo root)
-boxd machine cp -r "$PWD" egress-a:/home/boxd/egress/repo
-```
-
-Then, on the sandbox host (`boxd machine exec egress-a -- ...`):
-
-```bash
-REPO=/home/boxd/egress/repo/boxd-egress-testbed
-cd $REPO && bash scripts/build.sh
-
-# bypass matrix (23 cases)
-sudo -E env REPO=$REPO bash scripts/run_matrix.sh
-
-# control arms comparison
-sudo -E env REPO=$REPO python3 tests/arms.py
-
-# scale sweep (50,100,200,400 sandboxes; 10k rules)
-sudo -E env REPO=$REPO python3 tests/scale_sweep.py
-
-# multi-node k3s egress test (needs the k3s cluster below)
-sudo -E env REPO=$REPO python3 tests/k8s_test.py
-```
-
-One-shot on a fresh pair of boxd machines:
-
-```bash
-# machines (8 vCPU / 32 GiB each) — keep them up between rounds
-boxd machine new egress-a --vcpu 8
-boxd machine new egress-b --vcpu 8
-
-# k3s 2-node cluster (private 10/8 IPs)
-boxd machine exec egress-a -- 'sudo bash /home/boxd/egress/repo/boxd-egress-testbed/scripts/k3s_install.sh server 10.46.203.232'
-boxd machine exec egress-b -- 'sudo bash /home/boxd/egress/repo/boxd-egress-testbed/scripts/k3s_install.sh agent 10.35.55.243 10.46.203.232 <TOKEN>'
-# pod egress dataplane on both nodes
-for m in egress-a egress-b; do
-  boxd machine exec $m -- 'sudo bash /home/boxd/egress/repo/boxd-egress-testbed/scripts/k8s_egress_setup.sh start'
-done
-```
-
-The peer IPs are the boxd private mesh addresses (`ip -4 addr show eth0` on each machine).
-
-## Results summary
-
-See [docs/results.md](docs/results.md). Headline numbers from 2026-12-29:
-
-- Bypass matrix: **23/23** pre-registered outcomes; 0/18 attacks passed; fragmented/split ClientHello still allowed.
-- Control arms open bypasses: DNS+SNI binding **0**, SNI-only proxy **1**, nftables L3 allowlist **3**.
-- Scale: **400** netns/veth sandboxes on 8 vCPU in 27.4 s; 10 003-rule policy applied in 13–20 ms (+3.6 MiB);
-  enforcement 9/9 allow and 9/9 deny at every size; burst 300/300 HTTPS, p50 ≈ 18 ms.
-- Multi-node k3s (2 nodes, flannel VXLAN): **16/16** — pod→service (CoreDNS), cross-node pod→pod, allowed
-  external HTTPS with DNS+SNI binding, unlisted/IP-literal/port-80 denied.
-- Adversarial loop (see [docs/adversarial-loop.md](docs/adversarial-loop.md)): round 1 red found 7 bypasses
-  (3 from the published agent-egress-bench `ssrf-bypass` corpus + 4 scripted: internal-destination SSRF,
-  IP-recycle binding inheritance, TLS domain fronting, keep-alive past TTL); blue patch 1 closed all 7;
-  round 2 found one more (keep-alive after policy revocation); patch 2 closed it; rounds 3–4 clean, stop.
-
-## Adversarial loop
-
-```bash
-# on egress-a, as root (one command; reuses the lab fabric)
-sudo -E env REPO=$PWD bash scripts/run_loop.sh
-```
-
-## SDN control plane + virtual network
-
-See [docs/sdn.md](docs/sdn.md). Headline numbers from 2026-12-29:
-
-- Functional suite: **20/20** checks (`results/sdn_suite.json`) — identity→location directory, declarative
-  tenant/segment/reachability/service intent compiled per node into nftables, same-tenant allow,
-  cross-tenant deny, declared reachability allow/deny, service VIP DNAT to a cross-node backend,
-  egress via egressd, relocation, controller restart and stale-state reconciliation.
-- Policy-change install latency: p50 **60.5 ms** at 6 endpoints, **64.2 ms** at 240 endpoints; relocation
-  API round trip 136 ms; 240 endpoints provisioned in one push in 7.8 s (120 per node, 26 nft lines).
-- Isolation at 240 endpoints (4 tenants × 60): cross-tenant blocked 20/20, same-tenant 20/20.
-- With the SDN overlay live the earlier bypass matrix still passes **23/23** (`results/matrix.json`).
-
-```bash
-# egress-b: keep the peer agent's boxd session open
-boxd machine exec egress-b -- 'sudo bash /home/boxd/egress/repo/boxd-egress-testbed/scripts/sdn_b_session.sh 300'
-# egress-a: suite, then scale sweep
-boxd machine exec egress-a -- 'cd /home/boxd/egress/repo/boxd-egress-testbed && sudo -E env REPO=$PWD bash scripts/sdn_run_all.sh'
-boxd machine exec egress-a -- 'cd /home/boxd/egress/repo/boxd-egress-testbed && sudo -E env REPO=$PWD bash scripts/sdn_scale_all.sh'
-```
-
-## eBPF dataplane (second backend for the SDN overlay)
-
-See [docs/sdn-ebpf.md](docs/sdn-ebpf.md). Same controller/intent, `"backend": "ebpf"` selects a
-`tc` classifier (`sdn/bpf/sdn_tc.c`, attached via TCX to each endpoint veth) that resolves the
-workload identity from the veth ifindex and enforces the compiled policy from kernel maps
-(`ident_map`, `policy_map`, `egress_map`, per-CPU `stats_map`); the nftables backend stays the
-default and both are compared by `scripts/sdn_backend_compare.sh`.
-
-- Same functional suite **21/21 on both** backends (incl. per-link partition check).
-- Policy change at 6 endpoints: p50 67.7 ms (nftables) vs 66.4 ms (eBPF); at 240 endpoints
-  **74.8 ms vs 479.5 ms** — the eBPF map is rebuilt per apply and sized per identity x destination,
-  so eBPF loses big on update latency at scale (fine at small working sets).
-- Kernel memory for the eBPF maps: 120.6 MB memlock at default max_entries (reserved, not used).
-- Telemetry: `GET :8091/stats` gives per-identity pkts/bytes/drops counters and map info.
-
-```bash
-bash scripts/sdn_bpf_build.sh                 # clang -target bpf -> sdn/sdn_tc.o
-(cd sdn && GOFLAGS=-mod=mod go build -o sdnbin .)
-sudo -E env REPO=$PWD bash scripts/sdn_backend_compare.sh
-```
-
-## Caveats
-
-- Enforcement is host-side nftables redirect + userspace L7 proxy + default-deny forward drop; the sandbox
-  cannot alter it. The earlier TC-eBPF prototype lives in `hu00yan/boxd-ebpf-net`.
-- boxd VMs reset netns between exec sessions: each harness sets up and tears down in one session.
-- boxd blocks UDP 4789 between VMs (VXLAN default); flannel's own VXLAN and WireGuard on 51820 work.
+- boxd exec sessions reset netns when they end; the peer node's agent must run inside a held-open
+  session (`scripts/sdn_b_session.sh`). `pkill -f "sdnbin --mode ..."` in an inline `boxd machine
+  exec` kills its own shell — run it from a script.
+- WireGuard (UDP 51820) carries the overlay; boxd blocks VXLAN on UDP 4789. The tunnel is
+  configured imperatively (no persistent `wg0.conf`).
+- Everything here is virtualised on two boxd machines; the failure-domain caveat stands.
