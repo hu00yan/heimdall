@@ -169,7 +169,7 @@ func (b *ebpfBackend) reconcile(ns NodeState) error {
 	// changes a few dozen entries (~6 ms measured).
 	wantPol := make(map[polKey]bool, len(ns.EbpAllows))
 	for _, a := range ns.EbpAllows {
-		wantPol[polKey{ID: a.ID, Dst: ipWord(a.Dst), Port: a.Port}] = true
+		wantPol[polKey{ID: a.ID, Dst: a.Dst, Port: a.Port}] = true
 	}
 	if b.polKeys == nil {
 		b.polKeys = map[polKey]bool{}

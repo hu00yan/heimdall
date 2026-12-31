@@ -42,8 +42,11 @@ Same functional suite (21 checks, including the per-link partition check) and sa
 |---|---|---|
 | functional suite | **21/21** | **21/21** |
 | policy change, 6 endpoints (n=20) | p50 66.8 ms, p99 83.2 | p50 75.7 ms, p99 101.5 |
-| policy change, 240 endpoints (n=20) | p50 **69.1 ms**, p99 88.1 | p50 **100.7 ms**, p99 143.1 |
+| policy change, 240 endpoints (n=20, same window) | p50 **82.5 ms**, p99 106.3 | p50 **94.9 ms**, p99 115.5 |
 | bulk provisioning, 240 endpoints, one push | 8.0 s | 10.6 s |
+| controller compile, 240 endpoints (Go bench) | 0.1 ms | 3.2 ms |
+| wire payload per push, 240 endpoints (both nodes) | 39 KB | 275 KB (packed allow blob) |
+| agent apply, 240 endpoints | 80 ms | 80 ms |
 | isolation at 240 endpoints | same-tenant 20/20, cross-tenant blocked 20/20 | same-tenant 20/20, cross-tenant blocked 20/20 |
 | policy representation | 26 nft rule lines per node, independent of endpoint count | per-identity x per-destination map entries: 22 entries for 4 local identities at 6 endpoints, 7320 per node at 120 local endpoints |
 | kernel memory | not applicable (rules in nftables) | map memlock **120.6 MB** at the default max_entries (policy_map 92.3 MB for 1M entries, stats 17.8 MB, ident 5.2 MB, egress 5.2 MB) |
@@ -55,24 +58,21 @@ Reading the numbers:
 - Single-endpoint and small-fabric install latency is the same on both backends within noise;
   both are dominated by the controller compile + HTTP push + the shared nftables VIP/redirect
   table, not by the ACL representation.
-- The first eBPF measurement at 240 endpoints was p50 **479.5 ms** for a policy toggle. That number
-  was dominated by two things that are not inherent to the dataplane, and both were fixed:
-  - the agent rewrote the full policy map (7.3k deletes + 7.3k puts per node) on every apply.
-    The reconciler now diffs the wanted key set against `polKeys` and only touches added/removed
-    entries (`errors.Is(err, ebpf.ErrKeyNotExist)` on a racing delete is ignored). Measured:
-    479.5 ms with full rewrite -> 430.6 ms with the delta, and phase timing put the delta write
-    at 6 ms.
-  - the remaining ~309 ms was `net.InterfaceByName(ep.Veth)` called once per endpoint per apply
-    (each call is a full netlink interface dump). Interface indices are now cached per endpoint id
-    and only looked up when a link is actually attached.
-  After both fixes: policy change p50 **100.7 ms** at 240 endpoints (phase breakdown in
-  `agent_stats.egress-a.info.phase_ms`: links 0, ident 0, egress 0, stats 0, policy 6 ms; the rest
-  is the shared nft VIP table apply + egressd push that nftables mode pays too).
-- eBPF is still ~1.5x slower than nftables for a policy toggle at 240 endpoints (100.7 vs 69.1 ms
-  p50) and ~30% slower for a one-shot bulk push (10.6 s vs 8.0 s). nftables restates a handful of
-  subnet rules; eBPF has to write per-identity entries. For a fabric of this shape the nftables
-  backend is the default; eBPF is the reference for per-identity identity-based filtering and
-  kernel-side counters.
+- History of the 240-endpoint toggle on the eBPF backend: **479.5 ms** p50 -> **430.6** (delta
+  policy-map writes only the changed keys instead of rewriting 7.3k entries per node) -> **100.7**
+  (the reconcile called `net.InterfaceByName` per endpoint per apply, a full netlink dump each
+  time; the ifindex is now cached per endpoint and looked up only when a link is attached) ->
+  **94.9 ms** (controller compile built the allow list with a string key per entry and rescanned
+  all identities per endpoint: now struct keys + per-tenant lists, 3.2 ms at 240 endpoints; and
+  the allow list travels as a packed base64 blob, 624 KB -> 275 KB per push).
+- The remaining gap to nftables (~12 ms at 240 endpoints, both measured in the same window:
+  82.5 vs 94.9 ms p50) is the wire size of per-identity allows: nftables ships a handful of
+  subnet rules (39 KB), eBPF ships the enumerated allow list (275 KB, ~88 KB per node packed).
+  Both agent applies measure 80 ms - the eBPF map reconcile itself is 6 ms (`phase_ms` in
+  `agent_stats`). Closing the rest would need a differential push (send only changed keys), which
+  is not implemented.
+- Run-to-run variance on this host is around +-10 ms (nftables p50 measured between 69 and 91 ms
+  across the day), so compare same-window runs.
 - Dataplane cost is indistinguishable on this host: ping avg 1.06 vs 1.01 ms, TCP median 1.00 vs
   1.24 ms (50 pings, 30 connects, 20-sample distribution in the JSON).
 - eBPF costs kernel memory up front: the memlock above is the reservation for max_entries

@@ -62,7 +62,7 @@ flowchart LR
 | functional suite (directory, isolation, reachability, VIP DNAT, egress allow/deny, relocation, controller restart, stale-state, link partition) | **21/21** on nftables and **21/21** on eBPF |
 | egress bypass matrix with the overlay live | **23/23** |
 | policy-change install latency, 6 endpoints (n=20) | **p50 66.8 ms** nftables / **75.7 ms** eBPF |
-| policy-change install latency, 240 endpoints (n=20) | **p50 69.1 ms** nftables / **100.7 ms** eBPF (was 479.5 before delta updates) |
+| policy-change install latency, 240 endpoints (n=20, same window) | **p50 82.5 ms** nftables / **94.9 ms** eBPF (was 479.5 before delta updates, index cache and packed allows) |
 | scale: 4 tenants × 60 endpoints | isolation **20/20** same-tenant, **20/20** cross-tenant blocked; bulk install 8.0 s (nft) / 10.6 s (eBPF) |
 | eBPF map memory (default sizes) | 120.6 MB memlock reserved (policy_map 92.3 MB) |
 | dataplane overhead, 50 pings / 30 TCP connects | ping avg 1.009 ms, TCP median 1.24 ms (nft) / ping avg 1.057 ms, TCP median 1.00 ms (eBPF) |

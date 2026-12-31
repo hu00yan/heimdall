@@ -84,7 +84,7 @@ credential outside it and refuses to be a general forwarder. 10/10.
 
 **2:50–3:00 — Numbers and repo.** Show `docs/sdn-v3-result.md` table: egress matrix 23/23, SDN
 suite 21/21 on both dataplanes, policy change p50 67 ms at 6 endpoints; the eBPF reference trails
-at 240 endpoints (100.7 ms vs 69.1 ms nftables) — which is why nftables + broker is the production path.
+at 240 endpoints (94.9 ms vs 82.5 ms nftables) — which is why nftables + broker is the production path.
 
 ## Notes for the recording
 

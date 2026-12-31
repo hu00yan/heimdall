@@ -99,8 +99,9 @@ Headline: **normal task 1/1, unauthorized deliveries 0/2.**
   matrix, not re-run here); IPv6 beyond an absent route; TLS or signing on the broker API
   (bearer token only); who is allowed to issue grants.
 - The eBPF backend is an experimental reference, not the production path (it is slower on
-  policy-update latency at scale: 100.7 ms p50 at 240 endpoints vs 69.1 ms for nftables, after
-  delta map updates and an interface-index cache cut the original 479 ms).
+  policy-update latency at scale: 94.9 ms p50 at 240 endpoints vs 82.5 ms for nftables in the
+  same window — after delta map updates, an interface-index cache and a packed allow blob cut the
+  original 479 ms).
 
 ## Repo map
 

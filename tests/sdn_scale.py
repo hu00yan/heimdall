@@ -138,6 +138,10 @@ def main():
     res["nodes_after"] = {n: {"endpoints": s.get("endpoints"), "rule_lines": s.get("rule_lines"),
                               "last_apply_ms": s.get("last_apply_ms")} for n, s in st.get("nodes", {}).items()}
 
+    cs = http("GET", "/status")
+    res["ctrl_after"] = {"last_install_ms": cs.get("last_install_ms"), "last_compile_ms": cs.get("last_compile_ms"),
+                         "last_payload_bytes": cs.get("last_payload_bytes")}
+
     # eBPF backend telemetry: map entry counts and memlock per node
     stats = {}
     for name, url in (("egress-a", "http://127.0.0.1:8091/stats"), ("egress-b", "http://10.35.55.243:8091/stats")):

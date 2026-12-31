@@ -1,67 +1,72 @@
 {
-  "ts": "2026-12-31T01:21:32Z",
+  "ts": "2026-12-31T02:24:02Z",
   "tenants": 4,
   "endpoints_per_tenant": 60,
-  "intent_apply_ms": 129,
-  "register_all_ms": 187.4,
-  "push_all_install_ms": 10625.2,
-  "push_all_reported_ms": 10623,
+  "intent_apply_ms": 154,
+  "register_all_ms": 377.1,
+  "push_all_install_ms": 10431.1,
+  "push_all_reported_ms": 10429,
   "endpoints_total": 240,
   "nodes": {
     "egress-a": {
       "endpoints": 120,
       "rule_lines": 17,
-      "last_apply_ms": 10611
+      "last_apply_ms": 10423
     },
     "egress-b": {
       "endpoints": 120,
       "rule_lines": 17,
-      "last_apply_ms": 10508
+      "last_apply_ms": 10404
     }
   },
   "same_tenant_ping_ok": "20/20",
   "same_tenant_failures": [],
   "cross_tenant_blocked": "20/20",
   "policy_change_ms": {
-    "p50": 100.7,
-    "p99": 143.1,
-    "min": 75.5,
-    "max": 143.1,
+    "p50": 94.9,
+    "p99": 115.5,
+    "min": 83.7,
+    "max": 115.5,
     "samples": 20
   },
   "policy_change_latency_ms": [
-    75.5,
-    80.8,
-    82.8,
-    87.7,
-    90.8,
+    83.7,
+    87.0,
+    88.7,
+    89.6,
+    91.0,
+    91.7,
+    92.1,
+    93.4,
     94.1,
-    94.3,
-    98.2,
-    98.8,
-    100.4,
-    100.7,
-    101.6,
-    103.2,
-    104.9,
-    107.5,
-    109.6,
-    112.8,
-    114.0,
-    133.3,
-    143.1
+    94.5,
+    94.9,
+    95.9,
+    96.3,
+    96.6,
+    98.0,
+    102.0,
+    104.4,
+    109.7,
+    115.4,
+    115.5
   ],
   "nodes_after": {
     "egress-a": {
       "endpoints": 120,
       "rule_lines": 17,
-      "last_apply_ms": 69
+      "last_apply_ms": 80
     },
     "egress-b": {
       "endpoints": 120,
       "rule_lines": 17,
-      "last_apply_ms": 71
+      "last_apply_ms": 80
     }
+  },
+  "ctrl_after": {
+    "last_install_ms": 87,
+    "last_compile_ms": 5,
+    "last_payload_bytes": 274910
   },
   "agent_stats": {
     "egress-a": {
@@ -683,7 +688,7 @@
           "egress": 0,
           "ident": 0,
           "links": 0,
-          "policy": 6,
+          "policy": 5,
           "stats": 0
         },
         "policy_entries": 7320
@@ -1305,11 +1310,11 @@
         },
         "memlock_bytes": 120592384,
         "phase_ms": {
-          "egress": 1,
-          "ident": 1,
+          "egress": 0,
+          "ident": 0,
           "links": 0,
-          "policy": 10,
-          "stats": 1
+          "policy": 5,
+          "stats": 0
         },
         "policy_entries": 7320
       }

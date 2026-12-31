@@ -11,14 +11,14 @@ case "$MODE" in
   agent)
     NODE=$2
     pkill -f "sdnbin --mode agent" 2>/dev/null || true
-    sleep 0.2
+    for _ in $(seq 1 50); do pgrep -f "sdnbin --mode agent" >/dev/null || break; sleep 0.1; done
     nohup "$BIN" --mode agent --node "$NODE" --listen 0.0.0.0:8091 --repo "$REPO" > "/var/log/sdn-agent-$NODE.log" 2>&1 &
     echo "agent $NODE started";;
   controller)
     NODES=$2
     STATE=${3:-/var/lib/sdn/state.json}
     pkill -f "sdnbin --mode controller" 2>/dev/null || true
-    sleep 0.2
+    for _ in $(seq 1 50); do pgrep -f "sdnbin --mode controller" >/dev/null || break; sleep 0.1; done
     nohup "$BIN" --mode controller --listen 0.0.0.0:8090 --node "$NODES" --state "$STATE" > /var/log/sdn-controller.log 2>&1 &
     echo "controller started";;
   stop-agent) pkill -f "sdnbin --mode agent" 2>/dev/null || true; echo stopped-agent;;

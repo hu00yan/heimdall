@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"crypto/subtle"
+	"encoding/base64"
+	"encoding/binary"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -79,8 +81,33 @@ type EndpointSpec struct {
 
 type EbpAllow struct {
 	ID   uint32 `json:"id"`
-	Dst  string `json:"dst"`
+	Dst  uint32 `json:"dst"`  // IPv4 word as the BPF program reads iphdr.daddr
 	Port uint32 `json:"port"` // 0 = any
+}
+
+// packAllows serialises the allow list as 12-byte little-endian triples in base64:
+// 7.3k entries at 120 local endpoints are ~88 KB on the wire instead of ~520 KB of JSON.
+func packAllows(as []EbpAllow) string {
+	buf := make([]byte, 0, len(as)*12)
+	for _, a := range as {
+		buf = binary.LittleEndian.AppendUint32(buf, a.ID)
+		buf = binary.LittleEndian.AppendUint32(buf, a.Dst)
+		buf = binary.LittleEndian.AppendUint32(buf, a.Port)
+	}
+	return base64.StdEncoding.EncodeToString(buf)
+}
+
+func unpackAllows(s string) []EbpAllow {
+	raw, err := base64.StdEncoding.DecodeString(s)
+	if err != nil || len(raw)%12 != 0 {
+		return nil
+	}
+	out := make([]EbpAllow, 0, len(raw)/12)
+	for i := 0; i < len(raw); i += 12 {
+		out = append(out, EbpAllow{ID: binary.LittleEndian.Uint32(raw[i:]), Dst: binary.LittleEndian.Uint32(raw[i+4:]),
+			Port: binary.LittleEndian.Uint32(raw[i+8:])})
+	}
+	return out
 }
 
 type ServiceCompiled struct {
@@ -106,7 +133,8 @@ type NodeState struct {
 	EndpointIPs   map[string]string       `json:"endpoint_ips"` // ip -> tenant
 	Backend       string                  `json:"backend"`
 	GwIP          string                  `json:"gw_ip"`
-	EbpAllows     []EbpAllow              `json:"ebp_allows"`
+	EbpAllows     []EbpAllow              `json:"-"`
+	EbpBlob       string                  `json:"ebp_blob,omitempty"`
 	EbpEgress     map[uint32]uint32       `json:"ebp_egress"` // identity num -> egress mask (bit0 :80, bit1 :443)
 }
 
@@ -429,6 +457,9 @@ func (a *Agent) apply(ns NodeState) (NodeStatus, error) {
 			}
 		}
 	}
+	if ns.Backend == "ebpf" && len(ns.EbpAllows) == 0 && ns.EbpBlob != "" {
+		ns.EbpAllows = unpackAllows(ns.EbpBlob)
+	}
 	if ns.Backend == "ebpf" {
 		if a.ebp == nil {
 			b, err := newEbpfBackend(a.bpfObj)
@@ -551,12 +582,14 @@ func runAgent(node, addr, listen, repo string) {
 // ---------------- controller ----------------
 
 type Controller struct {
-	mu         sync.Mutex
-	state      *PersistState
-	nodes      []NodeInfo
-	statePath  string
-	lastInstMS int64
-	nodeStatus map[string]NodeStatus
+	mu            sync.Mutex
+	state         *PersistState
+	nodes         []NodeInfo
+	statePath     string
+	lastInstMS    int64
+	lastCompileMS int64
+	lastPayload   int64
+	nodeStatus    map[string]NodeStatus
 }
 
 func (c *Controller) allocateIP(tenant, node string) string {
@@ -675,59 +708,88 @@ func (c *Controller) compile(node string) NodeState {
 		ns.Backend = "nftables"
 	}
 	if ns.Backend == "ebpf" {
-		gw := strings.Split(ns.BridgeCIDR, "/")[0]
-		ns.GwIP = gw
+		ns.GwIP = strings.Split(ns.BridgeCIDR, "/")[0]
 		ns.EbpEgress = map[uint32]uint32{}
-		seen := map[string]bool{}
+		type allowKey struct {
+			num  uint32
+			ip   uint32
+			port uint32
+		}
+		seen := map[allowKey]bool{}
 		add := func(num uint32, ip string, port uint32) {
-			if ip == "" {
+			w := ipWord(ip)
+			if w == 0 {
 				return
 			}
-			k := fmt.Sprintf("%d|%s|%d", num, ip, port)
+			k := allowKey{num, w, port}
 			if seen[k] {
 				return
 			}
 			seen[k] = true
-			ns.EbpAllows = append(ns.EbpAllows, EbpAllow{ID: num, Dst: ip, Port: port})
+			ns.EbpAllows = append(ns.EbpAllows, EbpAllow{ID: num, Dst: w, Port: port})
+		}
+		// identity lists per tenant, built once instead of scanning the whole map per endpoint
+		byTenant := map[string][]*Identity{}
+		for _, id := range c.state.Identities {
+			byTenant[id.Tenant] = append(byTenant[id.Tenant], id)
+		}
+		// attach a port's rules per (from,to) pair once
+		type portPair struct {
+			from, to string
+			port     uint32
+		}
+		var fwd, rev []portPair
+		for _, r := range c.state.Intent.Reachability {
+			for _, p := range r.Ports {
+				if p < 1 || p > 65535 {
+					continue
+				}
+				fwd = append(fwd, portPair{r.From, r.To, uint32(p)})
+				rev = append(rev, portPair{r.To, r.From, uint32(p) | 0x80000000})
+			}
+		}
+		egMask := map[string]uint32{}
+		for tenant, rules := range c.state.Intent.Egress {
+			var mask uint32
+			for _, rule := range rules {
+				for _, p := range rule.Ports {
+					switch p {
+					case 80:
+						mask |= 1
+					case 443:
+						mask |= 2
+					}
+				}
+			}
+			egMask[tenant] = mask
 		}
 		for i := range ns.Endpoints {
 			ns.Endpoints[i].Num = uint32(i + 1)
 		}
 		for _, ep := range ns.Endpoints {
-			for _, other := range c.state.Identities {
-				if other.Tenant == ep.Tenant {
-					add(ep.Num, other.IP, 0)
-				}
+			for _, other := range byTenant[ep.Tenant] {
+				add(ep.Num, other.IP, 0)
 			}
-			for _, r := range c.state.Intent.Reachability {
-				if r.From != ep.Tenant {
+			for _, pp := range fwd {
+				if pp.from != ep.Tenant {
 					continue
 				}
-				for _, other := range c.state.Identities {
-					if other.Tenant != r.To {
-						continue
-					}
-					for _, p := range r.Ports {
-						add(ep.Num, other.IP, uint32(p))
-					}
+				for _, other := range byTenant[pp.to] {
+					add(ep.Num, other.IP, pp.port)
 				}
 			}
-			add(ep.Num, gw, 53)
+			add(ep.Num, ns.GwIP, 53)
 			// replies: this endpoint answers on a port it is allowed to be reached on
-			for _, r := range c.state.Intent.Reachability {
-				if r.To != ep.Tenant {
+			for _, pp := range rev {
+				if pp.from != ep.Tenant {
 					continue
 				}
-				for _, other := range c.state.Identities {
-					if other.Tenant != r.From {
-						continue
-					}
-					for _, p := range r.Ports {
-						add(ep.Num, other.IP, uint32(p)|0x80000000)
-					}
+				for _, other := range byTenant[pp.to] {
+					add(ep.Num, other.IP, pp.port)
 				}
 			}
-			// service VIPs are reachable from any identity that may reach the service tenant
+			// service VIPs are reachable from any identity; a backend also answers
+			// on its target port for identities outside its tenant
 			for _, svc := range c.state.Intent.Services {
 				add(ep.Num, svc.VIP, uint32(svc.Port))
 				isBackend := false
@@ -750,18 +812,10 @@ func (c *Controller) compile(node string) NodeState {
 					add(ep.Num, other.IP, uint32(tp)|0x80000000)
 				}
 			}
-			var mask uint32
-			for _, rule := range c.state.Intent.Egress[ep.Tenant] {
-				for _, p := range rule.Ports {
-					switch p {
-					case 80:
-						mask |= 1
-					case 443:
-						mask |= 2
-					}
-				}
-			}
-			ns.EbpEgress[ep.Num] = mask
+			ns.EbpEgress[ep.Num] = egMask[ep.Tenant]
+		}
+		if len(ns.EbpAllows) > 0 {
+			ns.EbpBlob = packAllows(ns.EbpAllows)
 		}
 	}
 	return ns
@@ -771,14 +825,21 @@ func (c *Controller) pushAll() int64 {
 	start := time.Now()
 	var wg sync.WaitGroup
 	var mu sync.Mutex
+	var compileMS, payloadBytes int64
 	statuses := map[string]NodeStatus{}
 	for _, n := range c.nodes {
 		wg.Add(1)
 		go func(n NodeInfo) {
 			defer wg.Done()
+			tc := time.Now()
 			ns := c.compile(n.Name)
+			cm := time.Since(tc).Milliseconds()
 			var st NodeStatus
 			b, _ := json.Marshal(ns)
+			mu.Lock()
+			compileMS += cm
+			payloadBytes += int64(len(b))
+			mu.Unlock()
 			url := fmt.Sprintf("http://%s:8091/apply", n.Addr)
 			req, _ := http.NewRequest("POST", url, bytes.NewReader(b))
 			req.Header.Set("Content-Type", "application/json")
@@ -804,6 +865,8 @@ func (c *Controller) pushAll() int64 {
 	ms := time.Since(start).Milliseconds()
 	c.mu.Lock()
 	c.lastInstMS = ms
+	c.lastCompileMS = compileMS
+	c.lastPayload = payloadBytes
 	c.nodeStatus = statuses
 	c.mu.Unlock()
 	return ms
@@ -1007,7 +1070,8 @@ func runController(listen, statePath, nodesFlag string) {
 		c.mu.Lock()
 		defer c.mu.Unlock()
 		jsonOut(w, map[string]any{"version": c.state.Version, "last_install_ms": c.lastInstMS,
-			"identities": len(c.state.Identities), "nodes": c.nodeStatus})
+			"identities": len(c.state.Identities), "nodes": c.nodeStatus,
+			"last_compile_ms": c.lastCompileMS, "last_payload_bytes": c.lastPayload})
 	})
 	log.Printf("sdnc listen=%s nodes=%d", listen, len(c.nodes))
 	log.Fatal(serveHTTP(listen, mux))

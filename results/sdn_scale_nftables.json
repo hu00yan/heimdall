@@ -1,67 +1,72 @@
 {
-  "ts": "2026-12-31T01:01:09Z",
+  "ts": "2026-12-31T02:22:10Z",
   "tenants": 4,
   "endpoints_per_tenant": 60,
-  "intent_apply_ms": 89,
-  "register_all_ms": 195.4,
-  "push_all_install_ms": 7998.5,
-  "push_all_reported_ms": 7997,
+  "intent_apply_ms": 74,
+  "register_all_ms": 357.5,
+  "push_all_install_ms": 7728.8,
+  "push_all_reported_ms": 7726,
   "endpoints_total": 240,
   "nodes": {
     "egress-a": {
       "endpoints": 120,
       "rule_lines": 26,
-      "last_apply_ms": 7957
+      "last_apply_ms": 7647
     },
     "egress-b": {
       "endpoints": 120,
       "rule_lines": 26,
-      "last_apply_ms": 7994
+      "last_apply_ms": 7724
     }
   },
   "same_tenant_ping_ok": "20/20",
   "same_tenant_failures": [],
   "cross_tenant_blocked": "20/20",
   "policy_change_ms": {
-    "p50": 69.1,
-    "p99": 88.1,
-    "min": 61.6,
-    "max": 88.1,
+    "p50": 82.5,
+    "p99": 106.3,
+    "min": 65.2,
+    "max": 106.3,
     "samples": 20
   },
   "policy_change_latency_ms": [
-    61.6,
-    64.8,
-    65.8,
-    66.2,
-    67.3,
-    67.8,
-    68.6,
-    68.6,
-    68.7,
-    68.9,
-    69.1,
-    72.0,
-    72.4,
-    73.2,
-    74.0,
-    74.9,
-    75.0,
-    75.4,
-    85.4,
-    88.1
+    65.2,
+    70.7,
+    74.3,
+    75.5,
+    78.3,
+    78.9,
+    79.2,
+    79.8,
+    81.0,
+    82.4,
+    82.5,
+    83.9,
+    84.7,
+    87.4,
+    91.3,
+    91.5,
+    92.6,
+    97.6,
+    98.7,
+    106.3
   ],
   "nodes_after": {
     "egress-a": {
       "endpoints": 120,
       "rule_lines": 26,
-      "last_apply_ms": 58
+      "last_apply_ms": 80
     },
     "egress-b": {
       "endpoints": 120,
       "rule_lines": 26,
-      "last_apply_ms": 64
+      "last_apply_ms": 77
     }
+  },
+  "ctrl_after": {
+    "last_install_ms": 82,
+    "last_compile_ms": 0,
+    "last_payload_bytes": 38664
   },
   "agent_stats": {
     "egress-a": {
