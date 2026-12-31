@@ -1066,6 +1066,18 @@ func runController(listen, statePath, nodesFlag string) {
 		ms := c.pushAll()
 		jsonOut(w, map[string]any{"version": c.state.Version, "install_ms": ms})
 	})
+	mux.HandleFunc("/virtax/policy", func(w http.ResponseWriter, r *http.Request) {
+		tenant := r.URL.Query().Get("tenant")
+		c.mu.Lock()
+		dev := c.virtaxDeviceLocked(tenant)
+		c.mu.Unlock()
+		eg, err := CompileVirtax(dev)
+		out := map[string]any{"tenant": tenant, "policy": dev, "egress": eg}
+		if err != nil {
+			out["error"] = err.Error()
+		}
+		jsonOut(w, out)
+	})
 	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
 		c.mu.Lock()
 		defer c.mu.Unlock()
@@ -1075,6 +1087,60 @@ func runController(listen, statePath, nodesFlag string) {
 	})
 	log.Printf("sdnc listen=%s nodes=%d", listen, len(c.nodes))
 	log.Fatal(serveHTTP(listen, mux))
+}
+
+// virtaxDeviceLocked compiles one tenant's policy into the adapter's device shape.
+// Same-tenant subnets and declared reachability become CIDR allows; an egress rule
+// whose host is an IP literal becomes a CIDR allow too, a name stays domain policy
+// (virtax rules match addresses only).
+func (c *Controller) virtaxDeviceLocked(tenant string) PolicyDevice {
+	dev := PolicyDevice{Device: "eth0"}
+	subnet := func(t string) []string {
+		seg, ok := c.state.Intent.Segments[t]
+		if !ok {
+			return nil
+		}
+		var out []string
+		for _, n := range c.nodes {
+			out = append(out, fmt.Sprintf("%s.%d.0/24", n.Base, seg.Base))
+		}
+		return out
+	}
+	for _, sub := range subnet(tenant) {
+		dev.Allows = append(dev.Allows, PolicyAllow{CIDR: sub, Protocol: "any"})
+	}
+	for _, r := range c.state.Intent.Reachability {
+		if r.From != tenant {
+			continue
+		}
+		for _, sub := range subnet(r.To) {
+			if len(r.Ports) == 0 {
+				dev.Allows = append(dev.Allows, PolicyAllow{CIDR: sub, Protocol: "any"})
+				continue
+			}
+			for _, p := range r.Ports {
+				if p >= 1 && p <= 65535 {
+					dev.Allows = append(dev.Allows, PolicyAllow{CIDR: sub, Protocol: "tcp", FromPort: p, ToPort: p})
+				}
+			}
+		}
+	}
+	for _, e := range c.state.Intent.Egress[tenant] {
+		if net.ParseIP(e.Host) == nil {
+			dev.Domains = append(dev.Domains, DomainAllow{Host: e.Host, Ports: e.Ports})
+			continue
+		}
+		if len(e.Ports) == 0 {
+			dev.Allows = append(dev.Allows, PolicyAllow{CIDR: e.Host + "/32", Protocol: "any"})
+			continue
+		}
+		for _, p := range e.Ports {
+			if p >= 1 && p <= 65535 {
+				dev.Allows = append(dev.Allows, PolicyAllow{CIDR: e.Host + "/32", Protocol: "tcp", FromPort: p, ToPort: p})
+			}
+		}
+	}
+	return dev
 }
 
 func (c *Controller) reconcile() {

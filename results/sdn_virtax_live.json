@@ -1,0 +1,66 @@
+{
+  "ts": "2026-12-31T02:54:38Z",
+  "cases": [
+    {
+      "name": "adapter_emits_rule_list",
+      "expected": "rules with a deny tail",
+      "observed": "deny 0.0.0.0/0",
+      "pass": true,
+      "evidence": "[{'action': 'allow', 'to': '10.210.30.0/24'}, {'action': 'allow', 'to': '10.46.203.232/32', 'protocol': 'tcp', 'ports': [{'first': 9000, 'last': 9000}]}, {'action': 'deny', 'to': '0.0.0.0/0'}]"
+    },
+    {
+      "name": "adapter_separates_domains",
+      "expected": "allowed.lab.test in domains, not in rules",
+      "observed": [
+        "allowed.lab.test"
+      ],
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "name": "machine_booted_with_adapter_rules",
+      "expected": "a running machine id",
+      "observed": "mch_690687d6feeae21d3efa",
+      "pass": true,
+      "evidence": "mch_690687d6feeae21d3efa"
+    },
+    {
+      "name": "virtax_shows_compiled_egress",
+      "expected": "out: allow 10.46.203.232/32 tcp 9000 ... deny 0.0.0.0/0",
+      "observed": "Phase: running\n              eth0  net  net_2260ca9b3aeb59d9a75a  10.64.0.2  out: allow 10.210.30.0/24; allow 10.46.203.232/32 tcp 9000; deny 0.0.0.0/0",
+      "pass": true,
+      "evidence": "Phase: running\n              eth0  net  net_2260ca9b3aeb59d9a75a  10.64.0.2  out: allow 10.210.30.0/24; allow 10.46.203.232/32 tcp 9000; deny 0.0.0.0/0"
+    },
+    {
+      "name": "allowed_destination_reachable",
+      "expected": "wget returns sdn-ok (port 9000 allowed)",
+      "observed": "sdn-okrc=0",
+      "pass": true,
+      "evidence": "sdn-okrc=0"
+    },
+    {
+      "name": "same_ip_other_port_denied",
+      "expected": "wget fails (tail deny)",
+      "observed": "rc=1",
+      "pass": true,
+      "evidence": "wget: download timed out\nrc=1"
+    },
+    {
+      "name": "unlisted_destination_denied",
+      "expected": "wget fails (tail deny)",
+      "observed": "rc=1",
+      "pass": true,
+      "evidence": "wget: download timed out\nrc=1"
+    },
+    {
+      "name": "icmp_denied",
+      "expected": "ping fails (rule allows tcp 9000 only)",
+      "observed": "rc=0",
+      "pass": true,
+      "evidence": "1 packets transmitted, 0 packets received, 100% packet loss\nrc=0"
+    }
+  ],
+  "passed": 8,
+  "total": 8,
+  "machine": "mch_690687d6feeae21d3efa"
+}
