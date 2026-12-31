@@ -107,6 +107,7 @@ def main():
     srv = subprocess.Popen([sys.executable, "-m", "http.server", "8098", "--bind", "127.0.0.1", "--directory", up],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.4)
+    call("POST", "/manifest", {"items": [{"id": "a.txt", "url": "http://127.0.0.1:8098/a.txt"}]}, token=ADMIN)
     code, g, _ = call("POST", "/grants", {"tenant": "acme", "session": "h1", "phase": "prepare",
                                           "operation": "fetch_manifest_item", "resource": "a.txt", "ttl_seconds": 60,
                                           "max_uses": 1, "policy_version": 3})

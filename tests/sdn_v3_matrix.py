@@ -67,6 +67,7 @@ def main():
     record("grants_issued", bool(g_prep.get("grant_id")) and bool(g_del.get("grant_id")), {"prep": g_prep, "del": g_del})
 
     # ---- prepare: trusted fetch into the read-only input ----
+    http("POST", "/manifest", {"items": [{"id": "dep.txt", "url": "http://127.0.0.1:8099/dep.txt", "sha256": dep_sha}]})
     p = http("POST", "/prepare", {"session": SESSION, "grant_id": g_prep["grant_id"],
                                   "item": {"id": "dep.txt", "url": "http://127.0.0.1:8099/dep.txt", "sha256": dep_sha}})
     record("prepare_fetched_manifest_item", p.get("sha256") == dep_sha and p.get("bytes") == len(dep), p)

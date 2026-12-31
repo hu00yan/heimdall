@@ -82,6 +82,8 @@ def main():
     gid = gr["grant_id"]
     outcome = {}
 
+    call("POST", "/manifest", {"items": [{"id": "slow.txt", "url": "http://127.0.0.1:8098/slow.txt"}]}, token=TOKEN)
+
     def do_prepare():
         t0 = time.time()
         outcome["status"], outcome["body"] = call("POST", "/prepare", {"session": "r1", "grant_id": gid,

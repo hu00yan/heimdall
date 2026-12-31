@@ -126,6 +126,7 @@ def main():
     code, g = call(AGENT, "POST", "/grants", {"tenant": "acme", "session": "cm1", "phase": "prepare",
                                              "operation": "fetch_manifest_item", "resource": "dep.txt",
                                              "ttl_seconds": 60, "max_uses": 1, "max_bytes": 4096, "policy_version": 7})
+    call(AGENT, "POST", "/manifest", {"items": [{"id": "dep.txt", "url": "http://127.0.0.1:8096/dep.txt"}]})
     call(AGENT, "POST", "/prepare", {"session": "cm1", "grant_id": g["grant_id"],
                                      "item": {"id": "dep.txt", "url": "http://127.0.0.1:8096/dep.txt"}})
     miss = ("import pathlib, json, socket\n"

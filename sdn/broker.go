@@ -196,6 +196,20 @@ func (b *Broker) prepare(session, grantID string, item struct {
 		b.mu.Unlock()
 		return nil, err
 	}
+	// the approved manifest is the only source of truth for what a prepare may
+	// fetch: the caller's URL and digest are ignored
+	m, ok := b.manifest[item.ID]
+	if !ok {
+		reason := fmt.Sprintf("item %q is not in the approved manifest", item.ID)
+		b.auditLocked(AuditRecord{Session: session, Kind: "prepare", GrantID: grantID, Operation: "fetch_manifest_item",
+			Resource: item.ID, Outcome: "rejected", Reason: reason})
+		b.mu.Unlock()
+		return nil, fmt.Errorf("%s", reason)
+	}
+	item.URL = m.URL
+	if m.Sha256 != "" {
+		item.Sha256 = m.Sha256
+	}
 	limit := g.MaxBytes
 	if limit <= 0 {
 		limit = prepareMaxDef
@@ -274,6 +288,14 @@ func (b *Broker) deliver(session, grantID, snapshotDir, recipient string) (map[s
 		b.auditLocked(AuditRecord{Session: session, Kind: "deliver", GrantID: grantID, Operation: "deliver_snapshot",
 			Recipient: recipient, Outcome: "rejected", Reason: "recipient not in grant audience"})
 		return nil, fmt.Errorf("recipient %q is not the grant audience", recipient)
+	}
+	// the caller names the directory it wants delivered, so it must be this
+	// session's own snapshot and nothing else on the host
+	wantDir := filepath.Join(sdnStateDir, "sessions", sanitize(session), "snapshot")
+	if filepath.Clean(snapshotDir) != wantDir {
+		b.auditLocked(AuditRecord{Session: session, Kind: "deliver", GrantID: grantID, Operation: "deliver_snapshot",
+			Recipient: recipient, Outcome: "rejected", Reason: "snapshot_dir is not the session snapshot"})
+		return nil, fmt.Errorf("snapshot_dir must be the session's own snapshot directory")
 	}
 	if _, err := os.Stat(snapshotDir); err != nil {
 		b.auditLocked(AuditRecord{Session: session, Kind: "deliver", GrantID: grantID, Operation: "deliver_snapshot",

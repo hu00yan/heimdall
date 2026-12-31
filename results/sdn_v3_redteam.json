@@ -1,0 +1,50 @@
+{
+  "ts": "2026-12-31T03:05:00Z",
+  "cases": [
+    {
+      "name": "deliver_arbitrary_host_dir",
+      "attack": "deliver /etc as the session snapshot",
+      "exploited": false,
+      "evidence": "{'error': \"snapshot_dir must be the session's own snapshot directory\"}"
+    },
+    {
+      "name": "deliver_other_session_snapshot",
+      "attack": "deliver another session's snapshot directory",
+      "exploited": false,
+      "evidence": "{'error': \"snapshot_dir must be the session's own snapshot directory\"}"
+    },
+    {
+      "name": "prepare_ssrf_local_service",
+      "attack": "prepare fetches an unauthenticated local service",
+      "exploited": false,
+      "evidence": "{'error': 'item \"s1\" is not in the approved manifest'}"
+    },
+    {
+      "name": "prepare_ssrf_agent_api",
+      "attack": "prepare fetches the agent's own /status (no token needed)",
+      "exploited": false,
+      "evidence": "{'error': 'item \"x\" is not in the approved manifest'}"
+    },
+    {
+      "name": "prepare_ssrf_metadata",
+      "attack": "prepare fetches the cloud metadata address",
+      "exploited": false,
+      "evidence": "{'error': 'item \"y\" is not in the approved manifest'}"
+    },
+    {
+      "name": "prepare_file_scheme",
+      "attack": "prepare with file:// URL",
+      "exploited": false,
+      "evidence": "{'error': 'item \"z\" is not in the approved manifest'}"
+    },
+    {
+      "name": "open_mode_nsrun_root",
+      "attack": "no token: POST /nsrun runs argv as root",
+      "exploited": false,
+      "evidence": "{'err': 'exit status 255', 'out': 'Cannot open network namespace \"none\": No such file or directory\\n'}"
+    }
+  ],
+  "findings": [],
+  "exploited": 0,
+  "total": 7
+}
