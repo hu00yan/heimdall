@@ -113,7 +113,7 @@ Headline: **normal task 1/1, unauthorized deliveries 0/2.**
 | `main.go`, `proxy.go`, `dns.go`, `tlshello.go` | `egressd`: DNS resolver with per-sandbox bindings, transparent SNI/Host proxy |
 | `scripts/` | `sdn_start.sh`, `sdn_run_all.sh`, `sdn_scale_all.sh`, `sdn_backend_compare.sh`, `sdn_bpf_build.sh`, `sdn_b_session.sh`, `run_matrix.sh`, `fabric.sh`, `run_loop.sh`, … |
 | `tests/` | `sdn_private_test.py`, `sdn_v3_matrix.py`, `sdn_v3_ops.py`, `sdn_v3_attack.py`, `sdn_test.py`, `sdn_scale.py`, `matrix.py`, `arms.py`, `scale_sweep.py`, `k8s_test.py`, `adversarial_loop.py` |
-| `docs/` | `sdn-v3-plan.md`, `sdn-v3-result.md`, `sdn-v3-threat.md`, `sdn-three-layers.md`, `sdn-two-layers.md`, `sdn.md`, `sdn-ebpf.md`, `results.md`, `adversarial-loop.md` |
+| `docs/` | `sdn-v3-plan.md`, `sdn-v3-result.md`, `sdn-v3-threat.md`, `sdn-hardening.md`, `sdn-three-layers.md`, `sdn-two-layers.md`, `sdn.md`, `sdn-ebpf.md`, `results.md`, `adversarial-loop.md` |
 | `results/` | measured JSON for every harness above |
 
 ## Caveats of the environment

@@ -1,0 +1,149 @@
+{
+  "ts": "2026-12-31T01:46:13Z",
+  "cases": [
+    {
+      "group": "agent",
+      "name": "agent_healthy",
+      "expected": true,
+      "observed": true,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "auth",
+      "name": "health_open_without_token",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "auth",
+      "name": "status_without_token_401",
+      "expected": 401,
+      "observed": 401,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "auth",
+      "name": "status_wrong_token_401",
+      "expected": 401,
+      "observed": 401,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "auth",
+      "name": "read_token_can_get_status",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "auth",
+      "name": "read_token_can_get_audit",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "auth",
+      "name": "read_token_can_export_audit",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "auth",
+      "name": "read_token_cannot_create_grant",
+      "expected": 401,
+      "observed": 401,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "auth",
+      "name": "read_token_cannot_start_private",
+      "expected": 401,
+      "observed": 401,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "auth",
+      "name": "read_token_can_list_grants",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "audit",
+      "name": "export_has_records",
+      "expected": ">0",
+      "observed": 3,
+      "pass": true,
+      "evidence": "['prepare:ok', 'prepare:rejected', 'deliver:ok']"
+    },
+    {
+      "group": "audit",
+      "name": "export_digest_and_count_headers",
+      "expected": true,
+      "observed": {
+        "digest": true,
+        "count": true
+      },
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "audit",
+      "name": "hash_chain_verifies",
+      "expected": true,
+      "observed": true,
+      "pass": true,
+      "evidence": "{'records': 3}"
+    },
+    {
+      "group": "audit",
+      "name": "since_filter",
+      "expected": true,
+      "observed": {
+        "returned": 2,
+        "of": 3
+      },
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "audit",
+      "name": "audit_survives_agent_restart",
+      "expected": 3,
+      "observed": 3,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "audit",
+      "name": "hash_chain_survives_restart",
+      "expected": true,
+      "observed": true,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "limits",
+      "name": "oversize_body_rejected",
+      "expected": "413 or 400",
+      "observed": 400,
+      "pass": true,
+      "evidence": "400"
+    }
+  ],
+  "passed": 17,
+  "total": 17
+}

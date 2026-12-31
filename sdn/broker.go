@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bufio"
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -11,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"time"
 )
@@ -24,6 +27,7 @@ import (
 const (
 	sdnStateDir   = "/var/lib/sdn"
 	prepareMaxDef = 32 << 20 // 32 MiB default max_bytes for a manifest item
+	auditLogPath  = sdnStateDir + "/audit.jsonl"
 )
 
 type Grant struct {
@@ -46,6 +50,7 @@ type Grant struct {
 }
 
 type AuditRecord struct {
+	Seq           int64  `json:"seq"`
 	TS            int64  `json:"ts_ms"`
 	Session       string `json:"session"`
 	Kind          string `json:"kind"` // prepare | deliver | deny
@@ -58,6 +63,7 @@ type AuditRecord struct {
 	Reason        string `json:"reason,omitempty"`
 	Sha256        string `json:"sha256,omitempty"`
 	PolicyVersion int64  `json:"policy_version"`
+	Hash          string `json:"hash,omitempty"` // sha256(prev hash | record without hash)
 }
 
 type Broker struct {
@@ -68,11 +74,42 @@ type Broker struct {
 	inflight map[string]context.CancelFunc
 	manifest map[string]ManifestItem
 	creds    map[string]int64 // short-lived credential id -> expiry (unix ms)
+	auditSeq int64
 }
 
 func newBroker() *Broker {
-	return &Broker{grants: map[string]*Grant{}, counters: map[string]int64{}, inflight: map[string]context.CancelFunc{},
+	b := &Broker{grants: map[string]*Grant{}, counters: map[string]int64{}, inflight: map[string]context.CancelFunc{},
 		manifest: map[string]ManifestItem{}, creds: map[string]int64{}}
+	b.loadAudit()
+	return b
+}
+
+// loadAudit reloads the append-only audit log so the chain survives a restart.
+func (b *Broker) loadAudit() {
+	f, err := os.Open(auditLogPath)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, 64<<10), 1<<20)
+	for sc.Scan() {
+		var r AuditRecord
+		if json.Unmarshal(sc.Bytes(), &r) != nil {
+			continue
+		}
+		b.audit = append(b.audit, r)
+		if r.Seq > b.auditSeq {
+			b.auditSeq = r.Seq
+		}
+	}
+}
+
+func auditHash(prev string, r AuditRecord) string {
+	r.Hash = ""
+	js, _ := json.Marshal(r)
+	h := sha256.Sum256([]byte(prev + "|" + string(js)))
+	return hex.EncodeToString(h[:])
 }
 
 func sha256hex(b []byte) string {
@@ -113,11 +150,27 @@ func (b *Broker) auditLocked(r AuditRecord) {
 	if r.TS == 0 {
 		r.TS = time.Now().UnixMilli()
 	}
+	b.auditSeq++
+	r.Seq = b.auditSeq
+	prev := ""
+	if n := len(b.audit); n > 0 {
+		prev = b.audit[n-1].Hash
+	}
+	r.Hash = auditHash(prev, r)
 	b.audit = append(b.audit, r)
 	if r.Outcome == "ok" {
 		b.counters[r.Kind+"_ok"]++
 	} else {
 		b.counters[r.Kind+"_denied"]++
+	}
+	// append-only on disk so the export and the chain survive a restart
+	if js, err := json.Marshal(r); err == nil {
+		if f, err := os.OpenFile(auditLogPath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
+			_, _ = f.Write(append(js, '\n'))
+			f.Close()
+		} else {
+			b.counters["audit_write_failed"]++
+		}
 	}
 }
 
@@ -333,6 +386,38 @@ func (b *Broker) register(mux *http.ServeMux) {
 	mux.HandleFunc("/audit", func(w http.ResponseWriter, r *http.Request) {
 		b.mu.Lock()
 		defer b.mu.Unlock()
-		jsonOut(w, map[string]any{"counters": b.counters, "audit": b.audit})
+		head := ""
+		if n := len(b.audit); n > 0 {
+			head = b.audit[n-1].Hash
+		}
+		jsonOut(w, map[string]any{"counters": b.counters, "audit": b.audit, "head": head})
+	})
+	// /audit/export streams the audit trail as NDJSON with a digest of the body and a
+	// count, so a collector can verify what it received; ?since=<ts_ms> filters by time.
+	mux.HandleFunc("/audit/export", func(w http.ResponseWriter, r *http.Request) {
+		b.mu.Lock()
+		defer b.mu.Unlock()
+		var since int64
+		if s := r.URL.Query().Get("since"); s != "" {
+			since, _ = strconv.ParseInt(s, 10, 64)
+		}
+		var buf bytes.Buffer
+		count := 0
+		for _, rec := range b.audit {
+			if rec.TS < since {
+				continue
+			}
+			js, err := json.Marshal(rec)
+			if err != nil {
+				continue
+			}
+			buf.Write(js)
+			buf.WriteByte('\n')
+			count++
+		}
+		w.Header().Set("Content-Type", "application/x-ndjson")
+		w.Header().Set("X-Audit-Count", strconv.Itoa(count))
+		w.Header().Set("X-Audit-Sha256", sha256hex(buf.Bytes()))
+		_, _ = w.Write(buf.Bytes())
 	})
 }

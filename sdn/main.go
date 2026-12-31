@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"crypto/subtle"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -137,22 +138,52 @@ type NodeStatus struct {
 
 // ---------------- helpers ----------------
 
-var authToken = os.Getenv("SDN_AUTH_TOKEN")
+var (
+	authToken     = os.Getenv("SDN_AUTH_TOKEN")      // full access: controller, agents, ops
+	authReadToken = os.Getenv("SDN_AUTH_READ_TOKEN") // read-only: GET on the observability paths
+)
 
-// requireAuth rejects every request without the bearer token when SDN_AUTH_TOKEN
-// is set (control-plane and node agents alike). /health stays open for probes.
+// readPaths are the GET endpoints a read-only token may call.
+var readPaths = map[string]bool{
+	"/status": true, "/stats": true, "/identities": true, "/grants": true,
+	"/audit": true, "/audit/export": true, "/private/status": true,
+}
+
+func tokenEq(got, want string) bool {
+	return want != "" && subtle.ConstantTimeCompare([]byte(got), []byte(want)) == 1
+}
+
+// requireAuth: /health is open; with no token configured the API is open (development);
+// otherwise the admin token (SDN_AUTH_TOKEN) may call everything and the read token
+// (SDN_AUTH_READ_TOKEN) may only GET the observability endpoints. Request bodies are
+// capped at 8 MiB.
 func requireAuth(mux *http.ServeMux) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if authToken == "" || r.URL.Path == "/health" {
+		if r.URL.Path == "/health" {
 			mux.ServeHTTP(w, r)
 			return
 		}
-		if r.Header.Get("Authorization") != "Bearer "+authToken {
+		if authToken == "" && authReadToken == "" {
+			mux.ServeHTTP(w, r)
+			return
+		}
+		got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+		admin := tokenEq(got, authToken)
+		reader := r.Method == "GET" && readPaths[r.URL.Path] && tokenEq(got, authReadToken)
+		if !admin && !reader {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
+		if r.Body != nil && r.Method != "GET" && r.Method != "HEAD" {
+			r.Body = http.MaxBytesReader(w, r.Body, 8<<20)
+		}
 		mux.ServeHTTP(w, r)
 	})
+}
+
+func serveHTTP(listen string, mux *http.ServeMux) error {
+	srv := &http.Server{Addr: listen, Handler: requireAuth(mux), ReadHeaderTimeout: 5 * time.Second}
+	return srv.ListenAndServe()
 }
 
 func runCmd(name string, args ...string) (string, error) {
@@ -514,7 +545,7 @@ func runAgent(node, addr, listen, repo string) {
 		jsonOut(w, map[string]any{"out": string(out), "err": fmt.Sprint(err)})
 	})
 	log.Printf("sdna node=%s addr=%s listen=%s", node, addr, listen)
-	log.Fatal(http.ListenAndServe(listen, requireAuth(mux)))
+	log.Fatal(serveHTTP(listen, mux))
 }
 
 // ---------------- controller ----------------
@@ -564,7 +595,7 @@ func (c *Controller) compile(node string) NodeState {
 	// tenant subnets per node
 	for _, t := range c.state.Intent.Tenants {
 		seg, ok := c.state.Intent.Segments[t]
-		if !ok {
+		if !ok || seg.Base < 1 || seg.Base > 254 {
 			continue
 		}
 		for _, n := range c.nodes {
@@ -603,17 +634,26 @@ func (c *Controller) compile(node string) NodeState {
 		if len(r.Ports) > 0 {
 			var ps []string
 			for _, p := range r.Ports {
+				if p < 1 || p > 65535 {
+					continue
+				}
 				ps = append(ps, fmt.Sprintf("%d", p))
 			}
-			portStr = " tcp dport { " + strings.Join(ps, ", ") + " }"
+			if len(ps) > 0 {
+				portStr = " tcp dport { " + strings.Join(ps, ", ") + " }"
+			}
 		}
 		ns.AclAccept = append(ns.AclAccept, fmt.Sprintf("ip saddr { %s } ip daddr { %s }%s counter accept", strings.Join(from, ", "), strings.Join(to, ", "), portStr))
 	}
 	// services: resolve first backend identity to its current location
 	for _, svc := range c.state.Intent.Services {
+		// VIP and ports are interpolated into an nft rule: only well-formed values pass
+		if net.ParseIP(svc.VIP) == nil || svc.Port < 1 || svc.Port > 65535 {
+			continue
+		}
 		be := ""
 		for _, bid := range svc.Backends {
-			if id, ok := c.state.Identities[bid]; ok {
+			if id, ok := c.state.Identities[bid]; ok && net.ParseIP(id.IP) != nil {
 				be = id.IP
 				break
 			}
@@ -624,6 +664,9 @@ func (c *Controller) compile(node string) NodeState {
 		tp := svc.TargetPort
 		if tp == 0 {
 			tp = svc.Port
+		}
+		if tp < 1 || tp > 65535 {
+			continue
 		}
 		ns.Services = append(ns.Services, ServiceCompiled{Name: svc.Name, VIP: svc.VIP, Port: svc.Port, BackendIP: be, TargetPort: tp})
 	}
@@ -967,7 +1010,7 @@ func runController(listen, statePath, nodesFlag string) {
 			"identities": len(c.state.Identities), "nodes": c.nodeStatus})
 	})
 	log.Printf("sdnc listen=%s nodes=%d", listen, len(c.nodes))
-	log.Fatal(http.ListenAndServe(listen, requireAuth(mux)))
+	log.Fatal(serveHTTP(listen, mux))
 }
 
 func (c *Controller) reconcile() {
