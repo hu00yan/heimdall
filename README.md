@@ -100,7 +100,7 @@ sudo bash scripts/sdn_start.sh agent egress-a
 sudo -E env REPO=$PWD python3 tests/sdn_private_test.py   # 7/7
 sudo -E env REPO=$PWD python3 tests/sdn_v3_matrix.py      # 12/12  (starts its own fake upstream + inbox)
 sudo -E env REPO=$PWD python3 tests/sdn_v3_ops.py         # 11/11  (starts its own agent with a token)
-sudo -E env REPO=$PWD python3 tests/sdn_v3_attack.py      # 19/21 + 2 known gaps
+sudo -E env REPO=$PWD python3 tests/sdn_v3_attack.py      # 25/26 + 3 recorded gaps
 
 # 4. the sandbox service, both substrates (starts its own controller + sandboxd; as boxd, not root,
 #    because it ssh'es to the virtax guest with boxd's key)
@@ -126,7 +126,7 @@ red/blue adversarial loop) still runs from the same tree: `scripts/run_matrix.sh
 | `tests/sdn_private_test.py` | **7/7** | private namespace has only `lo`; host deny installed before the workload starts; no path to gateway / host / fake internet; stop cleans up |
 | `tests/sdn_v3_matrix.py` | **12/12** | prepare fetched one manifest item (digest checked, input read-only); compute had no outbound; wrong recipient rejected; owner received a matching snapshot; single-use grants; audit counters `prepare_ok=1, prepare_denied=1, deliver_ok=1, deliver_denied=2` |
 | `tests/sdn_v3_ops.py` | **11/11** | bearer auth (401 on unauth changes, `/health` open); revoke cancels an in-flight prepare in **< 2 s** and refuses later requests; agent reports lease/confirm and keeps the deny with no controller |
-| `tests/sdn_v3_attack.py` | **19/21 matched**, 2 known gaps | compute → gateway / fake internet / host / agent loopback / DNS / IPv6 / raw socket blocked; broker and deliver abuse refused with the deny source recorded (grant / broker / netns) |
+| `tests/sdn_v3_attack.py` | **25/26 matched**, 3 recorded gaps | compute → gateway / fake internet / host / agent loopback / DNS / IPv6 / raw socket blocked; the workload runs with **no capabilities** (`CapEff 0`), cannot create BPF objects (`EPERM`), cannot mount, cannot delete the host deny table (`capability`); broker and deliver abuse refused with the deny source recorded (grant / broker / netns) |
 | `tests/sdn_v3_scope.py` | **12/12** | same-tenant different sessions and cross-tenant sessions have no default reach; private-phase cache miss is reported, never fetched; controller restart reloads state, re-pushes, the agent reconfirms, the live private session is untouched |
 | `tests/sdn_v3_credential.py` | **10/10** | capability `fetch_approved_dependency(manifest_item_id)`: short-lived single-use credential injected by the broker, never returned to the sandbox (placeholder only); forwarder/unlisted/mismatch/reuse refused |
 | `scripts/run_matrix.sh` | **23/23** | compat-mode SNI/Host egress matrix re-run at the v3 boundary (2026-12-30) |

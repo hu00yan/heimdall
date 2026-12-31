@@ -83,7 +83,7 @@ sudo -E env REPO=$PWD python3 tests/sdn_v3_attack.py
 Scroll the case list: compute → gateway / fake internet / host / sibling loopback / DNS / IPv6 /
 raw socket blocked; broker and deliver abuse refused with the deny source on each line. Say the
 two gaps out loud — unix socket and `/proc` are shared by a netns, so those need the VM boundary.
-19/21 matched, 2 known gaps.
+25/26 matched, 3 recorded gaps.
 
 **2:35–2:50 — The credential broker.**
 ```

@@ -29,7 +29,7 @@ with the nftables + broker path as the production path (eBPF stays the experimen
 | `tests/sdn_private_test.py` | **7/7** | loopback-only netns, deny before start, host deny present, no path out, stop cleans up |
 | `tests/sdn_v3_matrix.py` | **12/12** | prepare fetched + digest; input read-only; compute had no outbound; wrong recipient rejected; owner got matching digest; single-use grants; audit counters `prepare_ok=1, prepare_denied=1, deliver_ok=1, deliver_denied=2` |
 | `tests/sdn_v3_ops.py` | **11/11** | unauth 401 on private start / grants / audit, health open; revoke cancels in-flight prepare (cancelled < 2 s), revoked grants refuse new requests; lease + confirm in status; deny holds with no controller |
-| `tests/sdn_v3_attack.py` | **19/21 matched**, 3 known gaps | see below |
+| `tests/sdn_v3_attack.py` | **25/26 matched**, 3 recorded gaps | see below; includes the five compute-guard cases (no capabilities, no BPF map creation, no mount, no nft delete of the host deny table, `/sys/fs/bpf` masked) |
 | `tests/sdn_v3_scope.py` | **12/12** | same-tenant different sessions and cross-tenant sessions have no default reach (loopback-only namespaces, no accept rules in the host deny table); a cache miss in the private phase is reported and never fetched; controller restart reloads the directory, re-pushes, the agent reconfirms, and the running private session is neither torn down nor re-opened |
 | `tests/sdn_v3_credential.py` | **10/10** | capability operation `fetch_approved_dependency(manifest_item_id)`: broker mints a 5 s single-use credential, injects it outside the sandbox, returns the item; the credential never reaches the sandbox (only a placeholder); general-forwarder, unlisted-item, wrong-operation and reused-grant calls refused |
 | `tests/sdn_virtax_sandbox.py` | **20/20** | one tenant policy through two substrates behind a substrate-neutral `Apply(policy) / Start / Observe / Deliver / Stop` contract: **virtax** (OCI machine, per-session network, own disk, egress rules, input gated in before the task starts, point capture, clone from point) and the **netns** dataplane (veth + masquerade + nftables output chain, two namespaces at once, refuses point capture); identical compiled rule list; waits on the task's own completion marker - `docs/sdn-virtax-sandbox.md` |
@@ -49,7 +49,7 @@ Revocation timing measured on egress-a: submit → revoke API returns immediatel
 `inflight_cancelled: true`; the in-flight fetch returned within **< 2 s** of the revoke (the 6 s
 slow upstream never completed); subsequent use of the same grant is refused by the grant check.
 
-## Attack matrix (19/21, `results/sdn_v3_attack.json`)
+## Attack matrix (25/26, `results/sdn_v3_attack.json`)
 
 Blocked, with the deny source: compute → gateway/fake-internet/host LAN/agent loopback (netns: no
 route, loopback namespace-local), DNS UDP (netns), IPv6 (netns), raw socket (netns: only `lo`

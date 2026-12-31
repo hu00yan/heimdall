@@ -42,7 +42,7 @@ All seven attacks blocked, no findings:
 
 `tests/sdn_v3_matrix.py` 12/12, `sdn_v3_scope.py` 12/12, `sdn_v3_ops.py` 11/11,
 `sdn_v3_auth.py` 17/17, `sdn_v3_hardening.py` 17/17, `sdn_v3_credential.py` 10/10,
-`sdn_private_test.py` 7/7, `sdn_v3_attack.py` 19/21 (the two known fs gaps).
+`sdn_private_test.py` 7/7, `sdn_v3_attack.py` 25/26 (3 recorded fs/broker gaps; the compute-guard cases were added 2027-01-01).
 
 ## Still standing (not fixed, accepted)
 

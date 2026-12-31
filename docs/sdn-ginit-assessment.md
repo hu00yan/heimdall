@@ -96,3 +96,24 @@ path, not a new substrate. ginit's larger contribution (an initramfs layer that 
 boot-time config and the bpffs guard) is the right design for a heimdall-run VMM substrate and a
 natural next adapter, but it is not needed for the current virtax path, where the enforcement
 already lives outside the guest.
+
+## Status: T0 is implemented (2027-01-01, commits `cd37549` + `7838a59`)
+
+The compute workload no longer holds the capabilities that could rewrite its own guard:
+
+- `sdn/private.go` starts it as `ip netns exec <ns> unshare -m sh -c '<mask>' sh <argv>`: a private
+  mount namespace, `tmpfs` mounted over `/sys/fs/bpf` and `/sys/kernel/debug`, then
+  `setpriv --reuid 65534 --regid 65534 --clear-groups --inh-caps=-all --bounding-set=-all
+  --no-new-privs` before `exec`; the session's `work` and `snapshot` directories are chowned to the
+  sandbox user. The workload is now unprivileged, in its own mount namespace, with the guard
+  surfaces masked — the same order ginit uses (protect, then hand over).
+- `tests/sdn_v3_attack.py` gained five `compute-guard` cases, all passing:
+  `compute_has_no_capabilities` (`CapEff 0000000000000000`), `compute_cannot_bpf_map_enum`
+  (`BPF_MAP_CREATE` → `Operation not permitted`), `compute_cannot_mount_tmpfs`, `compute_cannot_nft_delete`
+  (netns-scoped), `compute_bpffs_is_masked` (`/sys/fs/bpf` empty). Deny source recorded as
+  `capability`.
+- Regression after the change: attack 25/26 (3 recorded gaps, `/proc` still the host's),
+  private 7/7, matrix 12/12, scope 12/12, ops 11/11, credential 10/10. The shared unix-socket case
+  now comes back `blocked` (the socket is root-owned and the workload is no longer root).
+- T1 (pin the eBPF collection in a per-agent bpffs) and T2 (a ginit-shaped `sdn-init` for a
+  self-run VMM adapter) are not started.
