@@ -1,7 +1,17 @@
-# Before making the repository public
+# Publishing checklist — status: PUBLIC
 
-Checked on main `a70fb84` (2026-12-31). Two buttons are Tenghu's to press — nothing here needs a
-machine or a recording.
+The repository is **public** at https://github.com/hu00yan/heimdall (renamed from
+boxd-egress-testbed on 2026-12-31; GitHub keeps the old URL redirecting, history preserved).
+Default branch `main`, head `bbfd2f8` at the time of publishing.
+
+Verified after flipping visibility: `curl -sI https://github.com/hu00yan/heimdall` returns 200;
+`raw.githubusercontent.com/hu00yan/heimdall/main/README.md` and `docs/pitch.md` serve anonymously;
+an anonymous `git clone https://github.com/hu00yan/heimdall.git` at
+`/home/boxd/egress/repo/heimdall` on egress-a built `sdnbin` and ran
+`tests/sdn_virtax_sandbox.py` **20/20**. Branches and tags at publish time: `main` only, no tags.
+
+What remains for Tenghu: record the video (`docs/demo-script.md`) and paste the repo URL + video
+into the submission form.
 
 ## Repo checks (done, re-run any time)
 

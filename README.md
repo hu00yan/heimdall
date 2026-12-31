@@ -3,6 +3,9 @@
 **New here? The one-page pitch is [`docs/pitch.md`](docs/pitch.md) and the one-page results are
 [`docs/sdn-v3-result.md`](docs/sdn-v3-result.md).**
 
+*Heimdall is the Norse guard of the Bifröst bridge — the one who decides what may cross. This is
+the guard for what may cross in and out of an agent sandbox.*
+
 Network control for a sandbox that runs untrusted agent tools. It exists because a sandbox that
 can reach the internet can also leak what it was given: the job is to let the agent do its work
 while keeping the user's assets from leaving unapproved.
