@@ -1,0 +1,84 @@
+{
+  "ts": "2026-12-31T01:40:23Z",
+  "tenants": 8,
+  "endpoints_per_tenant": 60,
+  "rounds": 4,
+  "ctrl_start_ms": 12992.482662200928,
+  "intent_apply_ms": 73,
+  "register_all_ms": 880.7,
+  "push_all_install_ms": 15842.0,
+  "push_all_reported_ms": 15839,
+  "endpoints_total": 480,
+  "isolation_before": {
+    "same_tenant": "12/12",
+    "cross_tenant_blocked": "12/12"
+  },
+  "kill_rounds": [
+    {
+      "killed_after_ms": 84.3,
+      "put_rc": "no_response",
+      "put_ms": null,
+      "identities_after_kill": 480,
+      "state_valid": true,
+      "restart_up_ms": 101.51839256286621,
+      "converge_ms": 2.4008750915527344,
+      "version": 483,
+      "repush_ms": 1.6,
+      "repushed": true
+    },
+    {
+      "r": {
+        "install_ms": 70,
+        "version": 484
+      },
+      "ms": 74.2,
+      "killed_after_ms": 83.4,
+      "put_rc": "ok",
+      "put_ms": 74.2,
+      "identities_after_kill": 480,
+      "state_valid": true,
+      "restart_up_ms": 101.44186019897461,
+      "converge_ms": 2.744436264038086,
+      "version": 484,
+      "repush_ms": 2.7,
+      "repushed": true
+    },
+    {
+      "killed_after_ms": 72.5,
+      "put_rc": "no_response",
+      "put_ms": null,
+      "identities_after_kill": 480,
+      "state_valid": true,
+      "restart_up_ms": 101.34506225585938,
+      "converge_ms": 2.5806427001953125,
+      "version": 485,
+      "repush_ms": 1.8,
+      "repushed": true
+    },
+    {
+      "killed_after_ms": 61.4,
+      "put_rc": "no_response",
+      "put_ms": null,
+      "identities_after_kill": 480,
+      "state_valid": true,
+      "restart_up_ms": 101.39966011047363,
+      "converge_ms": 3.519773483276367,
+      "version": 486,
+      "repush_ms": 1.6,
+      "repushed": true
+    }
+  ],
+  "restarts": 4,
+  "state_intact_every_round": true,
+  "converged_every_round": true,
+  "repushed_every_round": true,
+  "post_restart_apply_ms": 78.1,
+  "post_restart_apply_version": 487,
+  "post_restart_converge_ms": 3.763914108276367,
+  "post_restart_ok": true,
+  "isolation_after": {
+    "same_tenant": "12/12",
+    "cross_tenant_blocked": "12/12"
+  },
+  "identities_after": 480
+}

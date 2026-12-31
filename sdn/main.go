@@ -767,9 +767,28 @@ func (c *Controller) pushAll() int64 {
 }
 
 func (c *Controller) save() {
-	b, _ := json.MarshalIndent(c.state, "", " ")
-	os.MkdirAll(filepath.Dir(c.statePath), 0755)
-	os.WriteFile(c.statePath, b, 0644)
+	b, err := json.MarshalIndent(c.state, "", " ")
+	if err != nil {
+		return
+	}
+	dir := filepath.Dir(c.statePath)
+	os.MkdirAll(dir, 0755)
+	// write-then-rename: a kill mid-write must leave the previous state readable
+	tmp := c.statePath + ".tmp"
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+	if err != nil {
+		return
+	}
+	if _, err := f.Write(b); err != nil {
+		f.Close()
+		os.Remove(tmp)
+		return
+	}
+	f.Sync()
+	f.Close()
+	if err := os.Rename(tmp, c.statePath); err != nil {
+		os.Remove(tmp)
+	}
 }
 
 func (c *Controller) load() {

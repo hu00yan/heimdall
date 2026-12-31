@@ -32,6 +32,7 @@ with the nftables + broker path as the production path (eBPF stays the experimen
 | `tests/sdn_v3_attack.py` | **19/21 matched**, 3 known gaps | see below |
 | `tests/sdn_v3_scope.py` | **12/12** | same-tenant different sessions and cross-tenant sessions have no default reach (loopback-only namespaces, no accept rules in the host deny table); a cache miss in the private phase is reported and never fetched; controller restart reloads the directory, re-pushes, the agent reconfirms, and the running private session is neither torn down nor re-opened |
 | `tests/sdn_v3_credential.py` | **10/10** | capability operation `fetch_approved_dependency(manifest_item_id)`: broker mints a 5 s single-use credential, injects it outside the sandbox, returns the item; the credential never reaches the sandbox (only a placeholder); general-forwarder, unlisted-item, wrong-operation and reused-grant calls refused |
+| `tests/sdn_scale_restart.py` | **pass at 360 and 480 endpoints** | 6x60 and 8x60 endpoint fabrics: bulk install 11.6 s / 15.8 s; controller SIGKILLed mid-apply 12x at 360 and 4x at 480, restarted from state each time; directory, monotonic version, agent reconfirm (repush < 3 ms after up) and isolation (12/12 same, 12/12 cross blocked, before and after) all hold |
 | `tests/sdn_v3_threat.py` | **27/27** | real egress vectors from inside a private namespace: IPv6, DNS/DNS-exfil, DoH, DoT, QUIC, ECH, L7 SNI/Host proxy path — all `ENETUNREACH`; lo only, no v4 route, host deny covers the block, 0 canary hits (see `docs/sdn-v3-threat.md`) |
 | `scripts/run_matrix.sh` | **23/23** | compat-mode SNI/Host egress matrix re-run at the v3 boundary (2026-12-31) — ech_present, no_sni, DoH, DoT 853, UDP 443, IPv6, DNS binding |
 | `sdn/virtax_adapter_test.go` | **5/5** | pure `PolicyDevice → virtax Rule list` function: `Egress=False` for no allows, explicit deny tail last, first-match semantics mirroring virtax's evaluator, 31 allows (+tail) fits / 32 overflows, domain policy kept out of the rule list |
@@ -78,6 +79,26 @@ TLS/signing on the broker API.
 - **Virtax cluster wiring** — the adapter is a pure function and unit-tested against the SDK's
   Rule/Egress semantics; it has not been exercised against a live virtax cluster.
 
+
+## Scale and controller restart mid-apply (2026-12-31)
+
+`tests/sdn_scale_restart.py` (runner `scripts/sdn_scale_restart.sh`), results in
+`results/sdn_scale_restart_360.json` and `results/sdn_scale_restart_480.json`.
+
+| fabric | bulk provision (one push) | same-tenant ping | cross-tenant blocked | kill rounds | state intact | repush after restart | post-restart apply |
+|---|---|---|---|---|---|---|---|
+| 6 tenants x 60 = **360** endpoints | 11.6 s | 12/12 | 12/12 | 12 | true every round | every round, < 3 ms after up | 68 ms, converged |
+| 8 tenants x 60 = **480** endpoints | 15.8 s | 12/12 | 12/12 | 4 | true every round | every round, < 3 ms after up | 78 ms, converged |
+
+A defect found and fixed by this: the controller wrote `state.json` with a plain `os.WriteFile`
+(truncate in place). A SIGKILL inside that window left a truncated file and the next start
+silently fell back to an **empty** controller state (all identities lost). `save()` now writes a
+temp file, fsyncs and renames (`sdn/main.go`). The harness asserts after every kill that the state
+file parses and still holds all 360/480 identities.
+
+What the harness checks after each restart: controller back in ~100-200 ms; version is monotonic;
+both agents report a fresh `confirmed_ms` (the restarted controller re-pushes); a policy change
+after the kill loop applies to both agents; isolation sampling still passes.
 
 ## What model calls, logs and telemetry would need
 
