@@ -183,17 +183,21 @@ def main():
     record("egress_denied_for_tenant_without_allowlist", b1.get("status") != 200, b1)
 
     # ---------- dataplane overhead probe (same working set, both backends) ----------
-    pings = in_ns("sdn-acme-web-1", ["ping", "-c", "10", "-i", "0.2", "-W", "1", ips["acme:web-2"]], timeout=15)
+    pings = in_ns("sdn-acme-web-1", ["ping", "-c", "50", "-i", "0.05", "-W", "1", ips["acme:web-2"]], timeout=30)
     rtt = None
+    rtt_min = None
+    rtt_max = None
     for ln in pings.stdout.splitlines():
         if "rtt min/avg/max" in ln or "round-trip" in ln:
             try:
-                rtt = float(ln.split("=")[1].split("/")[1])
+                parts = ln.split("=")[1].strip().split("/")
+                rtt_min, rtt, rtt_max = float(parts[0]), float(parts[1]), float(parts[2])
             except Exception:
                 pass
     tp = in_ns("sdn-acme-web-1", ["python3", "-c",
                                    "import socket,time\nt=[]\nfor i in range(30):\n s=time.time()\n c=socket.create_connection(('" + ips["shared:db-1"] + "',5432),timeout=3)\n c.recv(32)\n c.close()\n t.append((time.time()-s)*1000)\nt.sort()\nprint(round(t[len(t)//2],2), round(sum(t)/len(t),2))"], timeout=30)
-    res["overhead"] = {"ping_rtt_avg_ms": rtt, "tcp_median_ms": tp.stdout.strip()}
+    res["overhead"] = {"ping_rtt_avg_ms": rtt, "ping_rtt_min_ms": rtt_min, "ping_rtt_max_ms": rtt_max,
+                       "ping_count": 50, "tcp_median_ms": tp.stdout.strip()}
 
     # ---------- policy change -> install latency ----------
     latencies = []

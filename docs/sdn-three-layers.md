@@ -55,16 +55,17 @@ flowchart LR
   port, declared `from→to:port`, service VIP, and the egress port mask are the only exceptions;
   isolation is per tenant; a policy change is one push (no per-host rule authoring).
 
-## What is proven (measured 2026-12-29, results JSON in the repo)
+## What is proven (measured 2026-12-29; dataplane latency and eBPF re-measured 2026-12-31, results JSON in the repo)
 
 | check | result |
 |---|---|
 | functional suite (directory, isolation, reachability, VIP DNAT, egress allow/deny, relocation, controller restart, stale-state, link partition) | **21/21** on nftables and **21/21** on eBPF |
 | egress bypass matrix with the overlay live | **23/23** |
-| policy-change install latency, 6 endpoints (n=20) | **p50 67.7 ms** nftables / **66.4 ms** eBPF |
-| policy-change install latency, 240 endpoints (n=20) | **p50 74.8 ms** nftables / **479.5 ms** eBPF |
-| scale: 4 tenants × 60 endpoints | isolation **20/20** same-tenant, **20/20** cross-tenant blocked; bulk install 8.0 s (nft) / 10.2 s (eBPF) |
+| policy-change install latency, 6 endpoints (n=20) | **p50 66.8 ms** nftables / **75.7 ms** eBPF |
+| policy-change install latency, 240 endpoints (n=20) | **p50 69.1 ms** nftables / **100.7 ms** eBPF (was 479.5 before delta updates) |
+| scale: 4 tenants × 60 endpoints | isolation **20/20** same-tenant, **20/20** cross-tenant blocked; bulk install 8.0 s (nft) / 10.6 s (eBPF) |
 | eBPF map memory (default sizes) | 120.6 MB memlock reserved (policy_map 92.3 MB) |
+| dataplane overhead, 50 pings / 30 TCP connects | ping avg 1.009 ms, TCP median 1.24 ms (nft) / ping avg 1.057 ms, TCP median 1.00 ms (eBPF) |
 
 ## Open questions
 

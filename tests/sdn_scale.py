@@ -138,6 +138,16 @@ def main():
     res["nodes_after"] = {n: {"endpoints": s.get("endpoints"), "rule_lines": s.get("rule_lines"),
                               "last_apply_ms": s.get("last_apply_ms")} for n, s in st.get("nodes", {}).items()}
 
+    # eBPF backend telemetry: map entry counts and memlock per node
+    stats = {}
+    for name, url in (("egress-a", "http://127.0.0.1:8091/stats"), ("egress-b", "http://10.35.55.243:8091/stats")):
+        try:
+            with urllib.request.urlopen(url, timeout=5) as r:
+                stats[name] = json.loads(r.read())
+        except Exception as e:  # noqa: BLE001
+            stats[name] = {"error": str(e)}
+    res["agent_stats"] = stats
+
     os.makedirs(os.path.dirname(RESULTS), exist_ok=True)
     with open(RESULTS, "w") as f:
         json.dump(res, f, indent=2)

@@ -41,32 +41,45 @@ Same functional suite (21 checks, including the per-link partition check) and sa
 | metric | nftables | eBPF |
 |---|---|---|
 | functional suite | **21/21** | **21/21** |
-| policy change, 6 endpoints (n=20) | p50 **67.7 ms**, p99 106.7 | p50 **66.4 ms**, p99 81.0 |
-| policy change, 240 endpoints (n=20) | p50 **74.8 ms**, p99 96.8 | p50 **479.5 ms**, p99 605.4 |
-| bulk provisioning, 240 endpoints, one push | 8.0 s | 10.2 s |
+| policy change, 6 endpoints (n=20) | p50 66.8 ms, p99 83.2 | p50 75.7 ms, p99 101.5 |
+| policy change, 240 endpoints (n=20) | p50 **69.1 ms**, p99 88.1 | p50 **100.7 ms**, p99 143.1 |
+| bulk provisioning, 240 endpoints, one push | 8.0 s | 10.6 s |
 | isolation at 240 endpoints | same-tenant 20/20, cross-tenant blocked 20/20 | same-tenant 20/20, cross-tenant blocked 20/20 |
-| policy representation | 26 nft rule lines per node, independent of endpoint count | per-identity x per-destination map entries: 22 entries for 4 local identities at 6 endpoints, ~14k per node at 120 local endpoints |
+| policy representation | 26 nft rule lines per node, independent of endpoint count | per-identity x per-destination map entries: 22 entries for 4 local identities at 6 endpoints, 7320 per node at 120 local endpoints |
 | kernel memory | not applicable (rules in nftables) | map memlock **120.6 MB** at the default max_entries (policy_map 92.3 MB for 1M entries, stats 17.8 MB, ident 5.2 MB, egress 5.2 MB) |
-| dataplane overhead (same-host pair, 30 probes) | ping avg 0.978 ms, TCP median 1.15 ms | ping avg 0.931 ms, TCP median 0.99 ms |
+| dataplane overhead (same-host pair, 50 pings + 30 TCP connects) | ping avg 1.009 ms (min 0.781 / max 1.222), TCP median 1.24 ms | ping avg 1.057 ms (min 0.859 / max 1.242), TCP median 1.00 ms |
 | per-link partition (WG transport dropped) | cross-node fails, same-node + isolation hold, recovers | same |
 
 Reading the numbers:
 
-- At the 6-endpoint working set the two backends are the same within noise on install latency and
-  on the data path (the tc classifier costs microseconds; both paths are dominated by the
-  controller compile + HTTP push).
-- eBPF **loses badly on policy update latency at scale**: 479 ms p50 at 240 endpoints vs 75 ms for
-  nftables. The reason is that the map is rebuilt from scratch per apply and its size is
-  per-identity x per-destination (same-tenant pairs are enumerated per IP): ~14k entries per node
-  at 120 local endpoints. nftables compiles a handful of subnet-level rules regardless of endpoint
-  count. Fix path if that matters: delta updates (swap only changed keys) or a per-identity LPM
-  trie instead of an exact-match hash.
-- eBPF also costs kernel memory up front: the memlock above is the reservation for max_entries
+- Single-endpoint and small-fabric install latency is the same on both backends within noise;
+  both are dominated by the controller compile + HTTP push + the shared nftables VIP/redirect
+  table, not by the ACL representation.
+- The first eBPF measurement at 240 endpoints was p50 **479.5 ms** for a policy toggle. That number
+  was dominated by two things that are not inherent to the dataplane, and both were fixed:
+  - the agent rewrote the full policy map (7.3k deletes + 7.3k puts per node) on every apply.
+    The reconciler now diffs the wanted key set against `polKeys` and only touches added/removed
+    entries (`errors.Is(err, ebpf.ErrKeyNotExist)` on a racing delete is ignored). Measured:
+    479.5 ms with full rewrite -> 430.6 ms with the delta, and phase timing put the delta write
+    at 6 ms.
+  - the remaining ~309 ms was `net.InterfaceByName(ep.Veth)` called once per endpoint per apply
+    (each call is a full netlink interface dump). Interface indices are now cached per endpoint id
+    and only looked up when a link is actually attached.
+  After both fixes: policy change p50 **100.7 ms** at 240 endpoints (phase breakdown in
+  `agent_stats.egress-a.info.phase_ms`: links 0, ident 0, egress 0, stats 0, policy 6 ms; the rest
+  is the shared nft VIP table apply + egressd push that nftables mode pays too).
+- eBPF is still ~1.5x slower than nftables for a policy toggle at 240 endpoints (100.7 vs 69.1 ms
+  p50) and ~30% slower for a one-shot bulk push (10.6 s vs 8.0 s). nftables restates a handful of
+  subnet rules; eBPF has to write per-identity entries. For a fabric of this shape the nftables
+  backend is the default; eBPF is the reference for per-identity identity-based filtering and
+  kernel-side counters.
+- Dataplane cost is indistinguishable on this host: ping avg 1.06 vs 1.01 ms, TCP median 1.00 vs
+  1.24 ms (50 pings, 30 connects, 20-sample distribution in the JSON).
+- eBPF costs kernel memory up front: the memlock above is the reservation for max_entries
   (1M policy, 64k ident/egress/stats), not the in-use footprint; max_entries can be sized to the
   fabric (a few tens of MB).
-- Agent telemetry works: `GET :8091/stats` returns per-identity `{pkts, bytes, drops}` (verified:
-  3 pings from one endpoint to another -> both identities report 3 pkts / 294 bytes, 0 drops),
-  plus `info` with link count, map entry counts and per-map memlock.
+- Agent telemetry works: `GET :8091/stats` returns per-identity `{pkts, bytes, drops}` plus `info`
+  with link count, map entry counts, per-map memlock and the last reconcile phase timings.
 
 ## Caveats (honest limits)
 
@@ -78,7 +91,8 @@ Reading the numbers:
   slightly more permissive than a stateful firewall for those exact port pairs.
 - IPv6 traffic is not filtered by the classifier (the overlay is IPv4-only).
 - A `tc` classifier is attached per endpoint veth, so endpoint creation/removal is the per-endpoint
-  cost; the policy update is a map rewrite, not a rule recompile.
+  cost (interface lookup + attach); a policy-only change touches no links and writes only the
+  changed map keys.
 - On boxd's kernel (6.18.0-boxd6) tracing program types (kprobe/tracepoint) are not compiled in
   (no `/sys/kernel/tracing`, no `/sys/kernel/btf`), but `tc`/`sched_cls` loads and attaches fine —
   that is what this backend uses. CO-RE/BTF is not needed because the object is built without

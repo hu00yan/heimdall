@@ -2,11 +2,13 @@ package main
 
 import (
 	"encoding/binary"
+	"errors"
 	"fmt"
 	"net"
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/cilium/ebpf"
 	"github.com/cilium/ebpf/link"
@@ -32,9 +34,12 @@ type ebpfBackend struct {
 	stats      *ebpf.Map
 	prog       *ebpf.Program
 	links      map[string]link.Link
+	linkIfi    map[string]int
+	polKeys    map[polKey]bool
 	polEntries int
 	egrEntries int
 	identEntry int
+	phase      map[string]int64
 }
 
 func newEbpfBackend(objPath string) (*ebpfBackend, error) {
@@ -46,7 +51,7 @@ func newEbpfBackend(objPath string) (*ebpfBackend, error) {
 	if err != nil {
 		return nil, err
 	}
-	b := &ebpfBackend{coll: coll, links: map[string]link.Link{}}
+	b := &ebpfBackend{coll: coll, links: map[string]link.Link{}, linkIfi: map[string]int{}}
 	b.ident = coll.Maps["ident_map"]
 	b.policy = coll.Maps["policy_map"]
 	b.egress = coll.Maps["egress_map"]
@@ -63,6 +68,7 @@ func (b *ebpfBackend) close() {
 	for id, l := range b.links {
 		l.Close()
 		delete(b.links, id)
+		delete(b.linkIfi, id)
 	}
 	b.coll.Close()
 }
@@ -80,19 +86,6 @@ func clearU32Map(m *ebpf.Map) {
 	}
 }
 
-func clearPolicyMap(m *ebpf.Map) {
-	iter := m.Iterate()
-	var k polKey
-	var v uint8
-	var keys []polKey
-	for iter.Next(&k, &v) {
-		keys = append(keys, k)
-	}
-	for i := range keys {
-		_ = m.Delete(&keys[i])
-	}
-}
-
 func ipWord(ip string) uint32 {
 	p := net.ParseIP(ip).To4()
 	if p == nil {
@@ -103,6 +96,15 @@ func ipWord(ip string) uint32 {
 }
 
 func (b *ebpfBackend) reconcile(ns NodeState) error {
+	t0 := time.Now()
+	mark := func(k string) {
+		if b.phase == nil {
+			b.phase = map[string]int64{}
+		}
+		now := time.Now()
+		b.phase[k] = now.Sub(t0).Milliseconds()
+		t0 = now
+	}
 	want := map[string]bool{}
 	for _, ep := range ns.Endpoints {
 		want[ep.ID] = true
@@ -111,54 +113,84 @@ func (b *ebpfBackend) reconcile(ns NodeState) error {
 		if !want[id] {
 			l.Close()
 			delete(b.links, id)
+			delete(b.linkIfi, id)
 		}
 	}
+	// InterfaceByName dumps every netlink interface, so it runs only when a
+	// link is new: a policy-only change reuses the cached index.
 	type attached struct {
-		ep  EndpointSpec
+		num uint32
 		ifi int
 	}
 	var live []attached
 	for _, ep := range ns.Endpoints {
+		if _, ok := b.links[ep.ID]; ok {
+			live = append(live, attached{num: ep.Num, ifi: b.linkIfi[ep.ID]})
+			continue
+		}
 		ifi, err := net.InterfaceByName(ep.Veth)
 		if err != nil {
 			return fmt.Errorf("veth %s: %v", ep.Veth, err)
 		}
-		if _, ok := b.links[ep.ID]; !ok {
-			l, err := link.AttachTCX(link.TCXOptions{Interface: ifi.Index, Program: b.prog, Attach: ebpf.AttachTCXIngress})
-			if err != nil {
-				return fmt.Errorf("tcx attach %s: %v", ep.Veth, err)
-			}
-			b.links[ep.ID] = l
+		l, err := link.AttachTCX(link.TCXOptions{Interface: ifi.Index, Program: b.prog, Attach: ebpf.AttachTCXIngress})
+		if err != nil {
+			return fmt.Errorf("tcx attach %s: %v", ep.Veth, err)
 		}
-		live = append(live, attached{ep: ep, ifi: ifi.Index})
+		b.links[ep.ID] = l
+		b.linkIfi[ep.ID] = ifi.Index
+		live = append(live, attached{num: ep.Num, ifi: ifi.Index})
 	}
+	mark("links")
 	clearU32Map(b.ident)
 	for _, a := range live {
-		if err := b.ident.Put(uint32(a.ifi), a.ep.Num); err != nil {
+		if err := b.ident.Put(uint32(a.ifi), a.num); err != nil {
 			return err
 		}
 	}
+	mark("ident")
 	clearU32Map(b.egress)
 	for num, mask := range ns.EbpEgress {
 		if err := b.egress.Put(num, mask); err != nil {
 			return err
 		}
 	}
+	mark("egress")
 	// per-CPU counter slots must exist before the classifier increments them:
 	// bpf_map_lookup_elem on a per-CPU hash map does not allocate an entry.
 	ncpu := ebpf.MustPossibleCPU()
 	for _, a := range live {
-		if err := b.stats.Put(a.ep.Num, make([]ebpfCounters, ncpu)); err != nil {
+		if err := b.stats.Put(a.num, make([]ebpfCounters, ncpu)); err != nil {
 			return err
 		}
 	}
-	clearPolicyMap(b.policy)
+	mark("stats")
+	// delta update: only touch the entries that changed. A full clear+rewrite
+	// of the 7.3k entries at 120 local endpoints cost ~50 ms; a policy toggle
+	// changes a few dozen entries (~6 ms measured).
+	wantPol := make(map[polKey]bool, len(ns.EbpAllows))
 	for _, a := range ns.EbpAllows {
-		k := polKey{ID: a.ID, Dst: ipWord(a.Dst), Port: a.Port}
-		if err := b.policy.Put(&k, uint8(1)); err != nil {
-			return err
+		wantPol[polKey{ID: a.ID, Dst: ipWord(a.Dst), Port: a.Port}] = true
+	}
+	if b.polKeys == nil {
+		b.polKeys = map[polKey]bool{}
+	}
+	for k := range b.polKeys {
+		if !wantPol[k] {
+			if err := b.policy.Delete(&k); err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+				return err
+			}
 		}
 	}
+	for k := range wantPol {
+		if !b.polKeys[k] {
+			kk := k
+			if err := b.policy.Put(&kk, uint8(1)); err != nil {
+				return err
+			}
+		}
+	}
+	mark("policy")
+	b.polKeys = wantPol
 	b.polEntries = len(ns.EbpAllows)
 	b.egrEntries = len(ns.EbpEgress)
 	b.identEntry = len(live)
@@ -196,6 +228,7 @@ func (b *ebpfBackend) info() map[string]any {
 	return map[string]any{
 		"links": b.links3(), "policy_entries": b.polEntries, "egress_entries": b.egrEntries,
 		"ident_entries": b.identEntry, "memlock_bytes": total, "map_memlock_bytes": mem,
+		"phase_ms": b.phase,
 	}
 }
 

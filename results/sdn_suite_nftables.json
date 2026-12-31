@@ -1,11 +1,11 @@
 {
-  "ts": "2026-12-29T21:07:31Z",
+  "ts": "2026-12-31T01:00:26Z",
   "tests": [
     {
       "name": "intent_apply",
       "pass": true,
       "detail": {
-        "install_ms": 73,
+        "install_ms": 70,
         "version": 1
       }
     },
@@ -99,7 +99,7 @@
         "ok": true,
         "ip": "198.51.100.10",
         "sni": "allowed.lab.test",
-        "ms": 7
+        "ms": 9
       }
     },
     {
@@ -110,7 +110,7 @@
         "ok": false,
         "ip": "198.51.100.11",
         "sni": "evil.lab.test",
-        "ms": 4
+        "ms": 6
       }
     },
     {
@@ -132,17 +132,17 @@
         "ok": false,
         "ip": "198.51.100.10",
         "sni": "allowed.lab.test",
-        "ms": 3
+        "ms": 4
       }
     },
     {
       "name": "policy_change_install_latency",
       "pass": true,
       "detail": {
-        "p50_ms": 67.7,
-        "p99_ms": 106.7,
-        "min_ms": 54.3,
-        "max_ms": 106.7,
+        "p50_ms": 68.6,
+        "p99_ms": 83.2,
+        "min_ms": 55.0,
+        "max_ms": 83.2,
         "effect_matches_every_time": true
       }
     },
@@ -150,8 +150,8 @@
       "name": "relocation_preserves_connectivity_and_withdraws_old",
       "pass": true,
       "detail": {
-        "relocate_api_ms": 126.9,
-        "install_ms": 125,
+        "relocate_api_ms": 161.7,
+        "install_ms": 160,
         "old_ip": "10.211.10.2",
         "new_ip": "10.210.10.4",
         "directory_node": "egress-a",
@@ -173,50 +173,58 @@
         "ids": 6,
         "st_before": {
           "identities": 6,
-          "last_install_ms": 125,
+          "last_install_ms": 160,
           "nodes": {
             "egress-a": {
               "node": "egress-a",
               "version": 28,
-              "applied_at_ms": 1798578483806,
+              "applied_at_ms": 1798678860038,
               "endpoints": 4,
               "rule_lines": 24,
               "egressd_ok": true,
-              "last_apply_ms": 124
+              "last_apply_ms": 159,
+              "lease_until_ms": 1798678920038,
+              "confirmed_ms": 1798678860038
             },
             "egress-b": {
               "node": "egress-b",
               "version": 28,
-              "applied_at_ms": 1798578483758,
+              "applied_at_ms": 1798678859942,
               "endpoints": 2,
               "rule_lines": 24,
               "egressd_ok": true,
-              "last_apply_ms": 76
+              "last_apply_ms": 63,
+              "lease_until_ms": 1798678919942,
+              "confirmed_ms": 1798678859942
             }
           },
           "version": 28
         },
         "st_after": {
           "identities": 6,
-          "last_install_ms": 63,
+          "last_install_ms": 77,
           "nodes": {
             "egress-a": {
               "node": "egress-a",
               "version": 28,
-              "applied_at_ms": 1798578486417,
+              "applied_at_ms": 1798678862659,
               "endpoints": 4,
               "rule_lines": 24,
               "egressd_ok": true,
-              "last_apply_ms": 56
+              "last_apply_ms": 60,
+              "lease_until_ms": 1798678922659,
+              "confirmed_ms": 1798678862659
             },
             "egress-b": {
               "node": "egress-b",
               "version": 28,
-              "applied_at_ms": 1798578486422,
+              "applied_at_ms": 1798678862675,
               "endpoints": 2,
               "rule_lines": 24,
               "egressd_ok": true,
-              "last_apply_ms": 61
+              "last_apply_ms": 75,
+              "lease_until_ms": 1798678922675,
+              "confirmed_ms": 1798678862675
             }
           },
           "version": 28
@@ -235,30 +243,33 @@
     }
   ],
   "overhead": {
-    "ping_rtt_avg_ms": 0.978,
-    "tcp_median_ms": "1.15 1.33"
+    "ping_rtt_avg_ms": 1.009,
+    "ping_rtt_min_ms": 0.781,
+    "ping_rtt_max_ms": 1.222,
+    "ping_count": 50,
+    "tcp_median_ms": "1.24 1.47"
   },
   "policy_change_latency_ms": [
-    54.306745529174805,
-    56.40983581542969,
-    56.47850036621094,
-    58.840036392211914,
-    59.790611267089844,
-    61.107635498046875,
-    61.12170219421387,
-    64.26835060119629,
-    64.87298011779785,
-    65.39487838745117,
-    67.6870346069336,
-    68.40229034423828,
-    71.82621955871582,
-    75.52385330200195,
-    76.38406753540039,
-    82.15594291687012,
-    82.7474594116211,
-    88.11187744140625,
-    92.07034111022949,
-    106.74262046813965
+    55.04298210144043,
+    57.379722595214844,
+    57.76643753051758,
+    58.38608741760254,
+    61.29097938537598,
+    61.357736587524414,
+    61.46836280822754,
+    62.140703201293945,
+    64.84293937683105,
+    64.94259834289551,
+    68.63117218017578,
+    71.20895385742188,
+    71.34509086608887,
+    71.990966796875,
+    73.74835014343262,
+    74.36728477478027,
+    76.93147659301758,
+    77.37588882446289,
+    79.73885536193848,
+    83.17732810974121
   ],
   "agent_stats": {
     "egress-a": {

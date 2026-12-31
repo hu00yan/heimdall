@@ -1,66 +1,1318 @@
 {
-  "ts": "2026-12-29T21:33:04Z",
+  "ts": "2026-12-31T01:21:32Z",
   "tenants": 4,
   "endpoints_per_tenant": 60,
-  "intent_apply_ms": 173,
-  "register_all_ms": 204.8,
-  "push_all_install_ms": 10185.2,
-  "push_all_reported_ms": 10184,
+  "intent_apply_ms": 129,
+  "register_all_ms": 187.4,
+  "push_all_install_ms": 10625.2,
+  "push_all_reported_ms": 10623,
   "endpoints_total": 240,
   "nodes": {
     "egress-a": {
       "endpoints": 120,
       "rule_lines": 17,
-      "last_apply_ms": 10166
+      "last_apply_ms": 10611
     },
     "egress-b": {
       "endpoints": 120,
       "rule_lines": 17,
-      "last_apply_ms": 10136
+      "last_apply_ms": 10508
     }
   },
   "same_tenant_ping_ok": "20/20",
   "same_tenant_failures": [],
   "cross_tenant_blocked": "20/20",
   "policy_change_ms": {
-    "p50": 479.5,
-    "p99": 605.4,
-    "min": 379.2,
-    "max": 605.4,
+    "p50": 100.7,
+    "p99": 143.1,
+    "min": 75.5,
+    "max": 143.1,
     "samples": 20
   },
   "policy_change_latency_ms": [
-    379.2,
-    397.6,
-    411.2,
-    420.6,
-    424.5,
-    427.3,
-    428.0,
-    432.2,
-    453.5,
-    471.9,
-    479.5,
-    483.5,
-    493.7,
-    497.1,
-    510.1,
-    524.8,
-    529.4,
-    538.2,
-    544.7,
-    605.4
+    75.5,
+    80.8,
+    82.8,
+    87.7,
+    90.8,
+    94.1,
+    94.3,
+    98.2,
+    98.8,
+    100.4,
+    100.7,
+    101.6,
+    103.2,
+    104.9,
+    107.5,
+    109.6,
+    112.8,
+    114.0,
+    133.3,
+    143.1
   ],
   "nodes_after": {
     "egress-a": {
       "endpoints": 120,
       "rule_lines": 17,
-      "last_apply_ms": 406
+      "last_apply_ms": 69
     },
     "egress-b": {
       "endpoints": 120,
       "rule_lines": 17,
-      "last_apply_ms": 397
+      "last_apply_ms": 71
+    }
+  },
+  "agent_stats": {
+    "egress-a": {
+      "backend": "ebpf",
+      "counters": {
+        "1": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "10": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "100": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "101": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "102": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "103": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "104": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "105": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "106": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "107": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "108": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "109": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "11": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "110": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "111": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "112": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "113": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "114": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "115": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "116": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "117": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "118": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "119": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "12": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "120": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "13": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "14": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "15": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "16": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "17": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "18": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "19": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "2": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "20": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "21": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "22": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "23": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "24": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "25": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "26": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "27": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "28": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "29": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "3": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "30": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "31": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "32": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "33": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "34": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "35": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "36": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "37": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "38": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "39": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "4": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "40": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "41": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "42": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "43": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "44": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "45": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "46": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "47": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "48": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "49": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "5": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "50": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "51": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "52": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "53": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "54": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "55": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "56": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "57": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "58": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "59": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "6": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "60": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "61": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "62": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "63": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "64": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "65": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "66": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "67": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "68": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "69": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "7": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "70": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "71": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "72": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "73": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "74": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "75": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "76": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "77": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "78": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "79": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "8": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "80": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "81": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "82": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "83": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "84": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "85": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "86": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "87": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "88": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "89": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "9": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "90": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "91": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "92": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "93": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "94": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "95": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "96": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "97": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "98": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "99": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        }
+      },
+      "info": {
+        "egress_entries": 120,
+        "ident_entries": 120,
+        "links": 120,
+        "map_memlock_bytes": {
+          "egress_map": 5244544,
+          "ident_map": 5244544,
+          "policy_map": 92276416,
+          "stats_map": 17826880
+        },
+        "memlock_bytes": 120592384,
+        "phase_ms": {
+          "egress": 0,
+          "ident": 0,
+          "links": 0,
+          "policy": 6,
+          "stats": 0
+        },
+        "policy_entries": 7320
+      }
+    },
+    "egress-b": {
+      "backend": "ebpf",
+      "counters": {
+        "1": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "10": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "100": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "101": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "102": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "103": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "104": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "105": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "106": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "107": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "108": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "109": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "11": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "110": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "111": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "112": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "113": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "114": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "115": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "116": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "117": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "118": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "119": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "12": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "120": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "13": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "14": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "15": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "16": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "17": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "18": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "19": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "2": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "20": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "21": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "22": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "23": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "24": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "25": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "26": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "27": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "28": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "29": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "3": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "30": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "31": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "32": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "33": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "34": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "35": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "36": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "37": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "38": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "39": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "4": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "40": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "41": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "42": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "43": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "44": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "45": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "46": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "47": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "48": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "49": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "5": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "50": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "51": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "52": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "53": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "54": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "55": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "56": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "57": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "58": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "59": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "6": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "60": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "61": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "62": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "63": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "64": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "65": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "66": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "67": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "68": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "69": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "7": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "70": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "71": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "72": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "73": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "74": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "75": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "76": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "77": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "78": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "79": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "8": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "80": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "81": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "82": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "83": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "84": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "85": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "86": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "87": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "88": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "89": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "9": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "90": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "91": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "92": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "93": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "94": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "95": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "96": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "97": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "98": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "99": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        }
+      },
+      "info": {
+        "egress_entries": 120,
+        "ident_entries": 120,
+        "links": 120,
+        "map_memlock_bytes": {
+          "egress_map": 5244544,
+          "ident_map": 5244544,
+          "policy_map": 92276416,
+          "stats_map": 17826880
+        },
+        "memlock_bytes": 120592384,
+        "phase_ms": {
+          "egress": 1,
+          "ident": 1,
+          "links": 0,
+          "policy": 10,
+          "stats": 1
+        },
+        "policy_entries": 7320
+      }
     }
   }
 }

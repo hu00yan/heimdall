@@ -1,11 +1,11 @@
 {
-  "ts": "2026-12-29T21:26:58Z",
+  "ts": "2026-12-31T01:24:51Z",
   "tests": [
     {
       "name": "intent_apply",
       "pass": true,
       "detail": {
-        "install_ms": 208,
+        "install_ms": 136,
         "version": 1
       }
     },
@@ -135,10 +135,10 @@
       "name": "policy_change_install_latency",
       "pass": true,
       "detail": {
-        "p50_ms": 66.4,
-        "p99_ms": 81.0,
-        "min_ms": 55.2,
-        "max_ms": 81.0,
+        "p50_ms": 76.6,
+        "p99_ms": 101.5,
+        "min_ms": 67.6,
+        "max_ms": 101.5,
         "effect_matches_every_time": true
       }
     },
@@ -146,8 +146,8 @@
       "name": "relocation_preserves_connectivity_and_withdraws_old",
       "pass": true,
       "detail": {
-        "relocate_api_ms": 125.1,
-        "install_ms": 123,
+        "relocate_api_ms": 162.5,
+        "install_ms": 160,
         "old_ip": "10.211.10.2",
         "new_ip": "10.210.10.4",
         "directory_node": "egress-a",
@@ -169,50 +169,58 @@
         "ids": 6,
         "st_before": {
           "identities": 6,
-          "last_install_ms": 123,
+          "last_install_ms": 160,
           "nodes": {
             "egress-a": {
               "node": "egress-a",
               "version": 28,
-              "applied_at_ms": 1798579656868,
+              "applied_at_ms": 1798680330277,
               "endpoints": 4,
               "rule_lines": 15,
               "egressd_ok": true,
-              "last_apply_ms": 123
+              "last_apply_ms": 159,
+              "lease_until_ms": 1798680390277,
+              "confirmed_ms": 1798680330277
             },
             "egress-b": {
               "node": "egress-b",
               "version": 28,
-              "applied_at_ms": 1798579656838,
+              "applied_at_ms": 1798680330203,
               "endpoints": 2,
               "rule_lines": 15,
               "egressd_ok": true,
-              "last_apply_ms": 93
+              "last_apply_ms": 83,
+              "lease_until_ms": 1798680390203,
+              "confirmed_ms": 1798680330203
             }
           },
           "version": 28
         },
         "st_after": {
           "identities": 6,
-          "last_install_ms": 68,
+          "last_install_ms": 65,
           "nodes": {
             "egress-a": {
               "node": "egress-a",
               "version": 28,
-              "applied_at_ms": 1798579659481,
+              "applied_at_ms": 1798680332907,
               "endpoints": 4,
               "rule_lines": 15,
               "egressd_ok": true,
-              "last_apply_ms": 58
+              "last_apply_ms": 63,
+              "lease_until_ms": 1798680392907,
+              "confirmed_ms": 1798680332907
             },
             "egress-b": {
               "node": "egress-b",
               "version": 28,
-              "applied_at_ms": 1798579659489,
+              "applied_at_ms": 1798680332894,
               "endpoints": 2,
               "rule_lines": 15,
               "egressd_ok": true,
-              "last_apply_ms": 66
+              "last_apply_ms": 48,
+              "lease_until_ms": 1798680392894,
+              "confirmed_ms": 1798680332894
             }
           },
           "version": 28
@@ -231,35 +239,59 @@
     }
   ],
   "overhead": {
-    "ping_rtt_avg_ms": 0.931,
-    "tcp_median_ms": "0.99 1.13"
+    "ping_rtt_avg_ms": 1.057,
+    "ping_rtt_min_ms": 0.859,
+    "ping_rtt_max_ms": 1.242,
+    "ping_count": 50,
+    "tcp_median_ms": "1.0 1.36"
   },
   "policy_change_latency_ms": [
-    55.24492263793945,
-    57.601213455200195,
-    58.3193302154541,
-    59.610843658447266,
-    61.237335205078125,
-    62.896728515625,
-    64.45789337158203,
-    65.59014320373535,
-    65.91582298278809,
-    66.14923477172852,
-    66.41769409179688,
-    68.16458702087402,
-    69.0608024597168,
-    70.72877883911133,
-    73.12870025634766,
-    73.20880889892578,
-    73.55904579162598,
-    76.05361938476562,
-    77.04925537109375,
-    81.01129531860352
+    67.64769554138184,
+    67.77071952819824,
+    69.21029090881348,
+    69.5953369140625,
+    70.10626792907715,
+    70.4655647277832,
+    70.50633430480957,
+    70.78766822814941,
+    71.15983963012695,
+    74.80192184448242,
+    76.57599449157715,
+    77.06475257873535,
+    77.6822566986084,
+    77.71492004394531,
+    77.90207862854004,
+    81.1605453491211,
+    83.37044715881348,
+    83.73260498046875,
+    89.70832824707031,
+    101.45139694213867
   ],
   "agent_stats": {
     "egress-a": {
       "backend": "ebpf",
-      "counters": {},
+      "counters": {
+        "1": {
+          "pkts": 2,
+          "bytes": 196,
+          "drops": 1
+        },
+        "2": {
+          "pkts": 1,
+          "bytes": 98,
+          "drops": 0
+        },
+        "3": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "4": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        }
+      },
       "info": {
         "egress_entries": 4,
         "ident_entries": 4,
@@ -271,12 +303,35 @@
           "stats_map": 17826880
         },
         "memlock_bytes": 120592384,
+        "phase_ms": {
+          "egress": 0,
+          "ident": 0,
+          "links": 0,
+          "policy": 0,
+          "stats": 0
+        },
         "policy_entries": 22
       }
     },
     "egress-b": {
       "backend": "ebpf",
-      "counters": {},
+      "counters": {
+        "1": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "2": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        },
+        "3": {
+          "pkts": 0,
+          "bytes": 0,
+          "drops": 0
+        }
+      },
       "info": {
         "egress_entries": 2,
         "ident_entries": 2,
@@ -288,6 +343,13 @@
           "stats_map": 17826880
         },
         "memlock_bytes": 120592384,
+        "phase_ms": {
+          "egress": 0,
+          "ident": 0,
+          "links": 0,
+          "policy": 0,
+          "stats": 0
+        },
         "policy_entries": 12
       }
     }

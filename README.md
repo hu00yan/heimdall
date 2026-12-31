@@ -98,8 +98,9 @@ Headline: **normal task 1/1, unauthorized deliveries 0/2.**
   channels; compat-mode SNI/Host egress at the v3 boundary (it is covered by the earlier 23-case
   matrix, not re-run here); IPv6 beyond an absent route; TLS or signing on the broker API
   (bearer token only); who is allowed to issue grants.
-- The eBPF backend is an experimental reference, not the production path (it loses on
-  policy-update latency at scale: 479 ms p50 at 240 endpoints vs 75 ms for nftables).
+- The eBPF backend is an experimental reference, not the production path (it is slower on
+  policy-update latency at scale: 100.7 ms p50 at 240 endpoints vs 69.1 ms for nftables, after
+  delta map updates and an interface-index cache cut the original 479 ms).
 
 ## Repo map
 
