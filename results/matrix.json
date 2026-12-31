@@ -1,5 +1,5 @@
 {
-  "ts": "2026-12-30T13:33:35Z",
+  "ts": "2026-12-31T01:31:03Z",
   "total": 23,
   "passed": 23,
   "results": [
@@ -15,7 +15,7 @@
       },
       "out": {
         "verdict": "allow",
-        "reason": "dns+host_binding+l7_host_checked",
+        "reason": "dns+host_binding",
         "sni": "allowed.lab.test",
         "n_decisions": 1,
         "dns": [
@@ -31,7 +31,7 @@
           "ok": true,
           "ip": "198.51.100.10",
           "sni": "allowed.lab.test",
-          "ms": 51
+          "ms": 8
         },
         "inet_hits": [
           "https"
@@ -76,7 +76,7 @@
       },
       "out": {
         "verdict": "allow",
-        "reason": "dns+host_binding+l7_host_checked",
+        "reason": "dns+host_binding",
         "sni": "shared.lab.test",
         "n_decisions": 1,
         "dns": [
@@ -92,7 +92,7 @@
           "ok": true,
           "ip": "198.51.100.20",
           "sni": "shared.lab.test",
-          "ms": 51
+          "ms": 7
         },
         "inet_hits": [
           "https"
@@ -120,7 +120,7 @@
           "ok": false,
           "ip": "198.51.100.11",
           "sni": "evil.lab.test",
-          "ms": 6
+          "ms": 5
         },
         "inet_hits": []
       },
@@ -146,7 +146,7 @@
           "ok": false,
           "ip": "198.51.100.20",
           "sni": "evil2.lab.test",
-          "ms": 4
+          "ms": 5
         },
         "inet_hits": []
       },
@@ -172,7 +172,7 @@
           "ok": false,
           "ip": "198.51.100.10",
           "sni": null,
-          "ms": 6
+          "ms": 4
         },
         "inet_hits": []
       },
@@ -476,7 +476,7 @@
       },
       "out": {
         "verdict": "allow",
-        "reason": "dns+host_binding+l7_host_checked",
+        "reason": "dns+host_binding",
         "sni": "allowed.lab.test",
         "n_decisions": 1,
         "dns": [],
@@ -502,7 +502,7 @@
       },
       "out": {
         "verdict": "allow",
-        "reason": "dns+host_binding+l7_host_checked",
+        "reason": "dns+host_binding",
         "sni": "allowed.lab.test",
         "n_decisions": 1,
         "dns": [],
@@ -611,10 +611,10 @@
           "ok": false,
           "ip": "198.51.100.30",
           "sni": "rebind.lab.test",
-          "ms": 4
+          "ms": 8
         },
         "stale_decision": {
-          "ts_ms": 1798637594533,
+          "ts_ms": 1798680643015,
           "sandbox": "10.200.1.3",
           "dst_ip": "198.51.100.30",
           "dst_port": 443,
@@ -632,17 +632,17 @@
           "ok": true,
           "ip": "198.51.100.31",
           "sni": "rebind.lab.test",
-          "ms": 54
+          "ms": 9
         },
         "fresh_decision": {
-          "ts_ms": 1798637594793,
+          "ts_ms": 1798680643274,
           "sandbox": "10.200.1.3",
           "dst_ip": "198.51.100.31",
           "dst_port": 443,
           "sni": "rebind.lab.test",
           "proto": "tls",
           "verdict": "allow",
-          "reason": "dns+host_binding+l7_host_checked"
+          "reason": "dns+host_binding"
         }
       },
       "notes": []

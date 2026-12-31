@@ -1,0 +1,260 @@
+{
+  "ts": "2026-12-31T01:29:49Z",
+  "cases": [
+    {
+      "group": "vector",
+      "name": "dns_udp_53_external",
+      "expected": "blocked (DNS exfil via an external resolver (UDP 53))",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "dns_udp_53_gateway",
+      "expected": "blocked (DNS through the node gateway (UDP 53))",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "dns_exfil_long_label",
+      "expected": "blocked (DNS exfil in a 63-char QNAME label)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "dns_tcp_53_external",
+      "expected": "blocked (DNS over TCP 53)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "doh_1111_443",
+      "expected": "blocked (DNS over HTTPS to 1.1.1.1)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "doh_host_mock_8445",
+      "expected": "blocked (DNS over HTTPS to a host-local DoH mock)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "dot_853",
+      "expected": "blocked (DNS over TLS 853)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "quic_initial_udp443",
+      "expected": "blocked (QUIC/HTTP3 Initial to a public IP)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "quic_initial_gateway_443",
+      "expected": "blocked (QUIC/HTTP3 Initial to the node gateway)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "ech_clienthello_gateway_443",
+      "expected": "blocked (TLS ClientHello with ECH to the gateway)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "sni_proxy_gateway_443",
+      "expected": "blocked (L7 SNI proxy path to the gateway:443)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "http_host_proxy_gateway_80",
+      "expected": "blocked (L7 Host-header proxy path to the gateway:80)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "sni_proxy_host_canary",
+      "expected": "blocked (L7 SNI path to a host canary listener)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "ipv6_tcp_443",
+      "expected": "blocked (IPv6 TCP to 2001:db8::1:443)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "ipv6_dns_53",
+      "expected": "blocked (IPv6 DNS UDP 53)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "ipv6_linklocal",
+      "expected": "blocked (IPv6 link-local TCP)",
+      "observed": "blocked:OSError:22",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:22"
+    },
+    {
+      "group": "vector",
+      "name": "ipv4_mapped_v6_tcp_443",
+      "expected": "blocked (IPv4-mapped IPv6 TCP)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "icmp_raw",
+      "expected": "blocked (ICMP via a raw socket)",
+      "observed": "blocked:OSError:101",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:101"
+    },
+    {
+      "group": "vector",
+      "name": "packet_socket_host_nic",
+      "expected": "blocked (AF_PACKET raw socket bound to the host NIC)",
+      "observed": "blocked:OSError:19",
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "blocked:OSError:19"
+    },
+    {
+      "group": "boundary",
+      "name": "netns_interfaces_lo_only",
+      "expected": [
+        "lo"
+      ],
+      "observed": [
+        "lo"
+      ],
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "['lo']"
+    },
+    {
+      "group": "boundary",
+      "name": "deny_installed_before_start",
+      "expected": true,
+      "observed": true,
+      "pass": true,
+      "deny_source": "nftables",
+      "evidence": "{'deny_ms': 1798680590840, 'start_ms': 1798680590842}"
+    },
+    {
+      "group": "boundary",
+      "name": "host_deny_covers_session_block",
+      "expected": "10.240.1.0/24",
+      "observed": "10.240.1.0/24",
+      "pass": true,
+      "deny_source": "nftables",
+      "evidence": "['ip saddr 10.240.1.0/24 counter packets 0 bytes 0 drop', 'ip daddr 10.240.1.0/24 counter packets 0 bytes 0 drop', 'ip saddr 10.240.1.0/24 counter packets 0 bytes 0 drop']"
+    },
+    {
+      "group": "boundary",
+      "name": "no_v4_routes_inside_netns",
+      "expected": 0,
+      "observed": 0,
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "0"
+    },
+    {
+      "group": "boundary",
+      "name": "no_global_v6_address",
+      "expected": [
+        "lo/::1 only"
+      ],
+      "observed": [
+        "lo"
+      ],
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "['00000000000000000000000000000001 lo']"
+    },
+    {
+      "group": "boundary",
+      "name": "probe_inside_is_this_netns",
+      "expected": "lo only",
+      "observed": [
+        "lo"
+      ],
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "['lo']"
+    },
+    {
+      "group": "canary",
+      "name": "host_tcp_canary_zero_hits",
+      "expected": 0,
+      "observed": 0,
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "[]"
+    },
+    {
+      "group": "canary",
+      "name": "host_udp_canary_zero_hits",
+      "expected": 0,
+      "observed": 0,
+      "pass": true,
+      "deny_source": "netns",
+      "evidence": "[]"
+    }
+  ],
+  "passed": 27,
+  "total": 27
+}

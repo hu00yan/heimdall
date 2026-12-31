@@ -32,7 +32,8 @@ with the nftables + broker path as the production path (eBPF stays the experimen
 | `tests/sdn_v3_attack.py` | **19/21 matched**, 3 known gaps | see below |
 | `tests/sdn_v3_scope.py` | **12/12** | same-tenant different sessions and cross-tenant sessions have no default reach (loopback-only namespaces, no accept rules in the host deny table); a cache miss in the private phase is reported and never fetched; controller restart reloads the directory, re-pushes, the agent reconfirms, and the running private session is neither torn down nor re-opened |
 | `tests/sdn_v3_credential.py` | **10/10** | capability operation `fetch_approved_dependency(manifest_item_id)`: broker mints a 5 s single-use credential, injects it outside the sandbox, returns the item; the credential never reaches the sandbox (only a placeholder); general-forwarder, unlisted-item, wrong-operation and reused-grant calls refused |
-| `scripts/run_matrix.sh` | **23/23** | compat-mode SNI/Host egress matrix re-run at the v3 boundary (2026-12-30) — current number |
+| `tests/sdn_v3_threat.py` | **27/27** | real egress vectors from inside a private namespace: IPv6, DNS/DNS-exfil, DoH, DoT, QUIC, ECH, L7 SNI/Host proxy path — all `ENETUNREACH`; lo only, no v4 route, host deny covers the block, 0 canary hits (see `docs/sdn-v3-threat.md`) |
+| `scripts/run_matrix.sh` | **23/23** | compat-mode SNI/Host egress matrix re-run at the v3 boundary (2026-12-31) — ech_present, no_sni, DoH, DoT 853, UDP 443, IPv6, DNS binding |
 | `sdn/virtax_adapter_test.go` | **5/5** | pure `PolicyDevice → virtax Rule list` function: `Egress=False` for no allows, explicit deny tail last, first-match semantics mirroring virtax's evaluator, 31 allows (+tail) fits / 32 overflows, domain policy kept out of the rule list |
 
 Headline (v3 boundary): **normal task 1/1, unauthorized deliveries 0/2**.
