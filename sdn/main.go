@@ -1165,6 +1165,13 @@ func runController(listen, statePath, nodesFlag string) {
 		ms := c.pushAll()
 		jsonOut(w, map[string]any{"version": c.state.Version, "install_ms": ms})
 	})
+	mux.HandleFunc("/policy", func(w http.ResponseWriter, r *http.Request) {
+		tenant := r.URL.Query().Get("tenant")
+		c.mu.Lock()
+		dev := c.virtaxDeviceLocked(tenant)
+		c.mu.Unlock()
+		jsonOut(w, map[string]any{"tenant": tenant, "device": dev})
+	})
 	mux.HandleFunc("/virtax/policy", func(w http.ResponseWriter, r *http.Request) {
 		tenant := r.URL.Query().Get("tenant")
 		c.mu.Lock()
@@ -1260,6 +1267,13 @@ func main() {
 			*listen = "0.0.0.0:8091"
 		}
 		runAgent(*node, "", *listen, *repo)
+		return
+	}
+	if *mode == "sandboxd" {
+		if *listen == "" {
+			*listen = "0.0.0.0:8095"
+		}
+		runSandbox(*listen, getenv("SDN_CTRL", "http://127.0.0.1:8090"))
 		return
 	}
 	if *listen == "" {

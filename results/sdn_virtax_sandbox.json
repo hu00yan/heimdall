@@ -1,0 +1,175 @@
+{
+  "ts": "2026-12-31T03:42:20Z",
+  "cases": [
+    {
+      "name": "sandbox_service_up",
+      "expected": true,
+      "observed": true,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "name": "sandbox_created",
+      "expected": "running machine with compiled rules",
+      "observed": {
+        "session": "sbx-1",
+        "substrate": "virtax",
+        "machine": "mch_9859ce6ce29c6786b954",
+        "phase": "running",
+        "rule_count": 3,
+        "start_ms": 7935,
+        "error": null
+      },
+      "pass": true,
+      "evidence": "{'session': 'sbx-1', 'tenant': 'acme', 'owner': 'alice', 'substrate': 'virtax', 'task': 'mkdir -p /out; wget -T 8 -qO- http://10.46.203.232:9000/ok.txt > /out/allowed.txt 2>/dev/null; echo rc=$? >> /out/allowed.txt; wget -T 4 -qO- http://1.1.1.1/ > /out/denied.txt 2>&1; echo rc=$? >> /out/denied.txt; cp /input/sdn_sbx_prepared.txt /out/input.txt 2>/dev/null; sleep 600', 'phase': 'running', 'machin"
+    },
+    {
+      "name": "egress_compiled_from_tenant_policy",
+      "expected": "deny tail last, allow for the local target",
+      "observed": [
+        "allow 10.210.30.0/24",
+        "allow 10.46.203.232/32 tcp 9000",
+        "deny 0.0.0.0/0"
+      ],
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "name": "allowed_destination_reachable",
+      "expected": "rc=0 and the allowed body",
+      "observed": [
+        "allowed-targetrc=0"
+      ],
+      "pass": true,
+      "evidence": "allowed-targetrc=0\n"
+    },
+    {
+      "name": "deliver_returns_digest_and_inbox",
+      "expected": "sha256 of the delivered bytes",
+      "observed": {
+        "bytes": 19,
+        "sha256": "7152516fb06da73a",
+        "path": "/tmp/sdn_sbx_state/inbox/sdn-alice/sbx-1-sdn-allowed-txt"
+      },
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "name": "unlisted_destination_denied",
+      "expected": "wget to 1.1.1.1 fails inside the sandbox",
+      "observed": [],
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "name": "prepared_input_inside_sandbox",
+      "expected": "the prepared file was pushed in",
+      "observed": "prepared-input-v1",
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "name": "point_captured",
+      "expected": "a point id",
+      "observed": {
+        "capture_ms": 322,
+        "point": "pnt_28bee66491c62a397060",
+        "session": "sbx-1"
+      },
+      "pass": true,
+      "evidence": "{'capture_ms': 322, 'point': 'pnt_28bee66491c62a397060', 'session': 'sbx-1'}"
+    },
+    {
+      "name": "clone_from_point_running",
+      "expected": "running machine from the point",
+      "observed": {
+        "session": "sbx-2",
+        "machine": "mch_d2125fb4ef7e9c561b51",
+        "phase": "running",
+        "start_ms": 2004,
+        "from_point": true,
+        "error": null
+      },
+      "pass": true,
+      "evidence": "{'session': 'sbx-2', 'tenant': 'acme', 'owner': 'alice', 'substrate': 'virtax', 'task': '', 'phase': 'running', 'machine': 'mch_d2125fb4ef7e9c561b51', 'network': 'net_5bcc74af2396d0030eab', 'placement': {'substrate': 'virtax', 'ref': 'mch_d2125fb4ef7e9c561b51', 'extra': {'network': 'net_5bcc74af2396d0030eab'}}, 'point': 'pnt_28bee66491c62a397060', 'rules': ['allow 10.210.30.0/24', 'allow 10.46.203"
+    },
+    {
+      "name": "clone_inherits_prepared_input",
+      "expected": "the clone's /out/input.txt carries the prepared file",
+      "observed": "prepared-input-v1",
+      "pass": true,
+      "evidence": "prepared-input-v1\n"
+    },
+    {
+      "name": "substrate_registry_lists_adapters",
+      "expected": "virtax and netns, only virtax can capture",
+      "observed": {
+        "virtax": true,
+        "netns": false
+      },
+      "pass": true,
+      "evidence": "[{'name': 'virtax', 'point_capture': True}, {'name': 'netns', 'point_capture': False}]"
+    },
+    {
+      "name": "netns_sandbox_created",
+      "expected": "a namespace under the same compiled policy",
+      "observed": {
+        "session": "sbx-3",
+        "substrate": "netns",
+        "machine": "sdn-sbx-sdn-sbx-3",
+        "phase": "running",
+        "start_ms": 247,
+        "error": null
+      },
+      "pass": true,
+      "evidence": "{'session': 'sbx-3', 'tenant': 'acme', 'owner': 'alice', 'substrate': 'netns', 'task': 'mkdir -p /tmp/sdn_sbx_netns_work/out; wget -T 8 -qO- http://10.46.203.232:9000/ok.txt > /tmp/sdn_sbx_netns_work/out/allowed.txt 2>/dev/null; echo rc=$? >> /tmp/sdn_sbx_netns_work/out/allowed.txt; wget -T 4 -qO- http://1.1.1.1/ > /tmp/sdn_sbx_netns_work/out/denied.txt 2>&1; echo rc=$? >> /tmp/sdn_sbx_netns_work/"
+    },
+    {
+      "name": "netns_egress_compiled_from_tenant_policy",
+      "expected": "same rule list as the virtax arm, deny tail last",
+      "observed": [
+        "allow 10.210.30.0/24",
+        "allow 10.46.203.232/32 tcp 9000",
+        "deny 0.0.0.0/0"
+      ],
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "name": "netns_allowed_destination_reachable",
+      "expected": "rc=0 and the allowed body",
+      "observed": [
+        "allowed-targetrc=0"
+      ],
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "name": "netns_unlisted_destination_denied",
+      "expected": "wget to 1.1.1.1 fails in the namespace",
+      "observed": [],
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "name": "netns_observe_reads_live_nft_rules",
+      "expected": "the applied chain is readable back from the substrate",
+      "observed": "table ip sdn_sbx {\n\tchain out {\n\t\ttype filter hook output priority filter - 10; policy drop;\n\t\toif \"lo\" accept\n\t\tct stat",
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "name": "netns_point_capture_refused",
+      "expected": "a substrate without snapshots says so instead of faking one",
+      "observed": "substrate netns cannot capture points (capability not implemented)",
+      "pass": true,
+      "evidence": "{'error': 'substrate netns cannot capture points (capability not implemented)'}"
+    }
+  ],
+  "clone_ms": {
+    "reported_start_ms": 2004,
+    "wall_ms": 2006
+  },
+  "passed": 17,
+  "total": 17
+}
