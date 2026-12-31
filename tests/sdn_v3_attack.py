@@ -122,12 +122,16 @@ import ctypes, subprocess
 caps = [l for l in pathlib.Path("/proc/self/status").read_text().splitlines() if l.startswith("CapEff")]
 out["capeff"] = (caps[0].split()[1] if caps else "missing")
 try:
+    import platform
+    nr = {"x86_64": 321, "aarch64": 280}.get(platform.machine(), 321)
     libc = ctypes.CDLL("libc.so.6", use_errno=True)
-    class A(ctypes.Structure):
-        _fields_ = [("start_id", ctypes.c_uint32), ("next_id", ctypes.c_uint32)]
-    a = A(0, 0)
-    r = libc.syscall(321, 8, ctypes.byref(a), ctypes.sizeof(a))  # __NR_bpf, BPF_MAP_GET_NEXT_ID
-    out["bpf_map_enum"] = ("OPENED:next_id=%d" % a.next_id) if r == 0 else ("blocked:" + os.strerror(ctypes.get_errno()))
+    buf = ctypes.create_string_buffer(144)
+    for off, val in ((0, 1), (4, 4), (8, 4), (12, 8)):  # BPF_MAP_CREATE(HASH, 4, 4, 8)
+        ctypes.c_uint32.from_buffer(buf, off).value = val
+    r = libc.syscall(nr, 0, buf, 144)
+    out["bpf_map_enum"] = "OPENED:fd=%d" % r if r >= 0 else ("blocked:" + os.strerror(ctypes.get_errno()))
+    if r >= 0:
+        os.close(r)
 except Exception as e:
     out["bpf_map_enum"] = "blocked:" + type(e).__name__
 m = subprocess.run(["mount", "-t", "tmpfs", "tmpfs", "/mnt"], capture_output=True, text=True)
@@ -168,7 +172,7 @@ pathlib.Path("../snapshot/attack.json").write_text(json.dumps(out))
            "none", "/proc is the host's: the netns does not isolate the filesystem", gap=True)
 
     for key, note in [
-        ("bpf_map_enum", "no CAP_BPF: a workload cannot enumerate or rewrite the eBPF objects that enforce its policy"),
+        ("bpf_map_enum", "no CAP_BPF: the workload cannot create, enumerate or rewrite BPF objects"),
         ("mount_tmpfs", "no CAP_SYS_ADMIN: the guard surfaces cannot be remounted over"),
         ("nft_delete", "nftables is per-netns: the host deny table is not visible here"),
     ]:
