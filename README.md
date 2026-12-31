@@ -42,6 +42,21 @@ See [`docs/sdn-three-layers.md`](docs/sdn-three-layers.md) (architecture + revie
 [`docs/sdn-v3-plan.md`](docs/sdn-v3-plan.md) (the v3 boundary) and
 [`docs/sdn-v3-result.md`](docs/sdn-v3-result.md) (one-page result).
 
+## Start a sandbox for a task
+
+```
+POST /sandboxes  {"tenant":"acme","owner":"alice","task":"...","substrate":"virtax"}
+```
+
+The sandbox service (`sdnbin --mode sandboxd`) compiles the tenant's SDN policy into whatever the
+substrate enforces, places the workload on it under that policy, pushes the prepared input in
+read-only, and copies results out as a digest-checked inbox file. Substrates are adapters behind
+one contract (`Apply(policy) / Start / Observe / Deliver / Stop`, plus optional point capture):
+**virtax** (OCI machine on a per-session virtax network, clone from a captured point) and the
+repo's own **netns** dataplane (veth + masquerade + nftables chain per session). Adding a cloud or
+a VMM is a new adapter, not a new API — see [`docs/sdn-virtax-sandbox.md`](docs/sdn-virtax-sandbox.md)
+and the one-page pitch [`docs/pitch.md`](docs/pitch.md).
+
 ## Run it (on egress-a, as root, a couple of commands)
 
 ```bash
