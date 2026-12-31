@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -20,6 +21,44 @@ type virtaxSubstrate struct {
 	vmSSH    string
 	vmPort   string
 	bootDisk string
+
+	mu        sync.Mutex
+	pointDisk map[string]string // point id -> the disk that point was captured on
+	base      string            // a throwaway copy of the boot disk that sandboxes copy from
+}
+
+// diskCopy copies a disk, retrying while the worker still holds the source
+// (vx returns failure=conflict right after a machine that used it was removed).
+func (v *virtaxSubstrate) diskCopy(src, name string) (string, error) {
+	var lastErr error
+	for i := 0; i < 15; i++ {
+		cp, err := v.vxJSON("disk", "copy", src, "--name", name)
+		if err == nil {
+			return str(cp["id"]), nil
+		}
+		lastErr = err
+		if !strings.Contains(err.Error(), "conflict") {
+			return "", err
+		}
+		time.Sleep(time.Second)
+	}
+	return "", lastErr
+}
+
+// baseDisk is the disk cold sandboxes copy: one copy of the boot disk per
+// process, so a sandbox never contends for the boot disk itself.
+func (v *virtaxSubstrate) baseDisk() (string, error) {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.base != "" {
+		return v.base, nil
+	}
+	id, err := v.diskCopy(v.bootDisk, "sdn-base-"+randHex(3))
+	if err != nil {
+		return "", err
+	}
+	v.base = id
+	return id, nil
 }
 
 func (v *virtaxSubstrate) Name() string { return "virtax" }
@@ -99,16 +138,26 @@ func (v *virtaxSubstrate) Start(spec SandboxSpec, pol AppliedPolicy) (Placement,
 	}
 	pl := Placement{Substrate: "virtax", Extra: map[string]string{"network": str(net["id"])}}
 
-	// a clone needs a disk of its own: the point carries memory and the frozen
-	// disks, and the boot disk is copied so the source sandbox keeps running
-	disk := v.bootDisk
-	if spec.Point != "" {
-		cp, err := v.vxJSON("disk", "copy", v.bootDisk, "--name", spec.Session+"-disk")
-		if err != nil {
-			return pl, err
-		}
-		disk = str(cp["id"])
+	// every sandbox gets a disk of its own: a point carries memory and the
+	// frozen disks, so a clone copies the disk its point was captured on and a
+	// cold start copies the boot disk; two sandboxes never hold the same disk
+	src, err := v.baseDisk()
+	if err != nil {
+		return pl, fmt.Errorf("base disk: %v", err)
 	}
+	if spec.Point != "" {
+		v.mu.Lock()
+		src = v.pointDisk[spec.Point]
+		v.mu.Unlock()
+		if src == "" {
+			return pl, fmt.Errorf("unknown point %s on this substrate", spec.Point)
+		}
+	}
+	disk, err := v.diskCopy(src, spec.Session+"-disk")
+	if err != nil {
+		return pl, err
+	}
+	pl.Extra["disk"] = disk
 	args := []string{"machine", "create", disk}
 	if spec.Point != "" {
 		args = append(args, "--point", spec.Point)
@@ -118,9 +167,17 @@ func (v *virtaxSubstrate) Start(spec SandboxSpec, pol AppliedPolicy) (Placement,
 		args = append(args, "--egress", "eth0="+ruleWord(r))
 	}
 	args = append(args, "--wait")
+	// prepare before compute: when there is a prepared input, the machine boots
+	// into a gate that only opens after the input is in place, so the task can
+	// never start before its input exists
+	gated := spec.InputPath != ""
+	task := spec.Task
+	if gated {
+		task = "while [ ! -e /input/.sdn-ready ]; do sleep 0.05; done; " + spec.Task
+	}
 	if spec.Point == "" {
 		// a machine made from a point runs what the point's machine ran
-		args = append(args, "--", "sh", "-c", spec.Task)
+		args = append(args, "--", "sh", "-c", task)
 	}
 	m, err := v.vxJSON(args...)
 	if err != nil {
@@ -128,16 +185,24 @@ func (v *virtaxSubstrate) Start(spec SandboxSpec, pol AppliedPolicy) (Placement,
 	}
 	pl.Ref = str(m["id"])
 
-	// prepare: push the prepared input file into the sandbox (read-only)
 	if spec.InputPath != "" {
 		f, err := os.Open(spec.InputPath)
 		if err != nil {
+			_, _ = v.vx("machine", "stop", pl.Ref)
 			return pl, fmt.Errorf("open input: %v", err)
 		}
 		_, werr := v.vxStdin(f, "machine", "fs", "write", pl.Ref, "/input/"+filepath.Base(spec.InputPath), "--mode", "444")
 		f.Close()
 		if werr != nil {
+			_, _ = v.vx("machine", "stop", pl.Ref)
 			return pl, fmt.Errorf("push input: %v", werr)
+		}
+		if gated {
+			// release the gate; a machine from a point already has the marker
+			if _, gerr := v.vxStdin(strings.NewReader(""), "machine", "fs", "write", pl.Ref, "/input/.sdn-ready", "--mode", "444"); gerr != nil {
+				_, _ = v.vx("machine", "stop", pl.Ref)
+				return pl, fmt.Errorf("release input gate: %v", gerr)
+			}
 		}
 	}
 	return pl, nil
@@ -164,7 +229,14 @@ func (v *virtaxSubstrate) Capture(p Placement, name string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return str(c["id"]), nil
+	id := str(c["id"])
+	v.mu.Lock()
+	if v.pointDisk == nil {
+		v.pointDisk = map[string]string{}
+	}
+	v.pointDisk[id] = p.Extra["disk"]
+	v.mu.Unlock()
+	return id, nil
 }
 
 func (v *virtaxSubstrate) Stop(p Placement) error {
@@ -173,6 +245,9 @@ func (v *virtaxSubstrate) Stop(p Placement) error {
 		m, err := v.vxJSON("machine", "get", p.Ref)
 		if err == nil && str(m["phase"]) == "stopped" {
 			_, _ = v.vx("machine", "remove", p.Ref)
+			if d := p.Extra["disk"]; d != "" {
+				_, _ = v.vx("disk", "remove", d)
+			}
 			break
 		}
 		time.Sleep(500 * time.Millisecond)

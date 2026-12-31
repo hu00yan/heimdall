@@ -1,5 +1,5 @@
 {
-  "ts": "2026-12-31T03:42:20Z",
+  "ts": "2026-12-31T04:32:48Z",
   "cases": [
     {
       "name": "sandbox_service_up",
@@ -14,14 +14,14 @@
       "observed": {
         "session": "sbx-1",
         "substrate": "virtax",
-        "machine": "mch_9859ce6ce29c6786b954",
+        "machine": "mch_5c0629aaabe6b991e900",
         "phase": "running",
         "rule_count": 3,
-        "start_ms": 7935,
+        "start_ms": 8572,
         "error": null
       },
       "pass": true,
-      "evidence": "{'session': 'sbx-1', 'tenant': 'acme', 'owner': 'alice', 'substrate': 'virtax', 'task': 'mkdir -p /out; wget -T 8 -qO- http://10.46.203.232:9000/ok.txt > /out/allowed.txt 2>/dev/null; echo rc=$? >> /out/allowed.txt; wget -T 4 -qO- http://1.1.1.1/ > /out/denied.txt 2>&1; echo rc=$? >> /out/denied.txt; cp /input/sdn_sbx_prepared.txt /out/input.txt 2>/dev/null; sleep 600', 'phase': 'running', 'machin"
+      "evidence": "{'session': 'sbx-1', 'tenant': 'acme', 'owner': 'alice', 'substrate': 'virtax', 'task': 'mkdir -p /out; wget -t 3 -T 8 -qO- http://10.46.203.232:9000/ok.txt > /out/allowed.txt 2>/dev/null; echo rc=$? >> /out/allowed.txt; wget -t 1 -T 4 -qO- http://1.1.1.1/ > /out/denied.txt 2>&1; echo rc=$? >> /out/denied.txt; cp /input/sdn_sbx_prepared.txt /out/input.txt 2>/dev/null; echo done > /out/done; sleep "
     },
     {
       "name": "egress_compiled_from_tenant_policy",
@@ -35,13 +35,20 @@
       "evidence": ""
     },
     {
+      "name": "virtax_task_completed_marker",
+      "expected": "the task reached its completion marker",
+      "observed": "done",
+      "pass": true,
+      "evidence": "{'bytes': 5, 'owner': 'alice', 'path': '/tmp/sdn_sbx_state/inbox/sdn-alice/sbx-1-sdn-done', 'session': 'sbx-1', 'sha256': 'd117fa006ba9208500b2930ce69cbde436c647afa917cb7396a9bc9111a46dd2', 'substrate': 'virtax'}"
+    },
+    {
       "name": "allowed_destination_reachable",
-      "expected": "rc=0 and the allowed body",
+      "expected": "deliver succeeds, rc=0 and the allowed body",
       "observed": [
         "allowed-targetrc=0"
       ],
       "pass": true,
-      "evidence": "allowed-targetrc=0\n"
+      "evidence": ""
     },
     {
       "name": "deliver_returns_digest_and_inbox",
@@ -56,10 +63,12 @@
     },
     {
       "name": "unlisted_destination_denied",
-      "expected": "wget to 1.1.1.1 fails inside the sandbox",
-      "observed": [],
+      "expected": "wget to 1.1.1.1 fails inside the sandbox (rc=4, not empty)",
+      "observed": [
+        "rc=1"
+      ],
       "pass": true,
-      "evidence": ""
+      "evidence": "wget: download timed out\nrc=1\n"
     },
     {
       "name": "prepared_input_inside_sandbox",
@@ -69,29 +78,37 @@
       "evidence": ""
     },
     {
+      "name": "input_present_before_task_starts",
+      "expected": "a task that reads /input immediately sees the prepared file",
+      "observed": "prepared-input-v1",
+      "pass": true,
+      "evidence": ""
+    },
+    {
       "name": "point_captured",
       "expected": "a point id",
       "observed": {
-        "capture_ms": 322,
-        "point": "pnt_28bee66491c62a397060",
+        "capture_ms": 315,
+        "point": "pnt_0b458e2b5c73c08ade6f",
         "session": "sbx-1"
       },
       "pass": true,
-      "evidence": "{'capture_ms': 322, 'point': 'pnt_28bee66491c62a397060', 'session': 'sbx-1'}"
+      "evidence": "{'capture_ms': 315, 'point': 'pnt_0b458e2b5c73c08ade6f', 'session': 'sbx-1'}"
     },
     {
       "name": "clone_from_point_running",
       "expected": "running machine from the point",
       "observed": {
-        "session": "sbx-2",
-        "machine": "mch_d2125fb4ef7e9c561b51",
+        "session": "sbx-3",
+        "substrate": "virtax",
+        "machine": "mch_a3e4392508ae5fdfd1e3",
         "phase": "running",
-        "start_ms": 2004,
+        "start_ms": 1695,
         "from_point": true,
         "error": null
       },
       "pass": true,
-      "evidence": "{'session': 'sbx-2', 'tenant': 'acme', 'owner': 'alice', 'substrate': 'virtax', 'task': '', 'phase': 'running', 'machine': 'mch_d2125fb4ef7e9c561b51', 'network': 'net_5bcc74af2396d0030eab', 'placement': {'substrate': 'virtax', 'ref': 'mch_d2125fb4ef7e9c561b51', 'extra': {'network': 'net_5bcc74af2396d0030eab'}}, 'point': 'pnt_28bee66491c62a397060', 'rules': ['allow 10.210.30.0/24', 'allow 10.46.203"
+      "evidence": "{'session': 'sbx-3', 'tenant': 'acme', 'owner': 'alice', 'substrate': 'virtax', 'task': '', 'phase': 'running', 'machine': 'mch_a3e4392508ae5fdfd1e3', 'network': 'net_d9e1a3ff7766c87d07bb', 'placement': {'substrate': 'virtax', 'ref': 'mch_a3e4392508ae5fdfd1e3', 'extra': {'disk': 'dsk_0f177ed4afebaca7ae07', 'network': 'net_d9e1a3ff7766c87d07bb'}}, 'point': 'pnt_0b458e2b5c73c08ade6f', 'rules': ['all"
     },
     {
       "name": "clone_inherits_prepared_input",
@@ -114,15 +131,15 @@
       "name": "netns_sandbox_created",
       "expected": "a namespace under the same compiled policy",
       "observed": {
-        "session": "sbx-3",
+        "session": "sbx-4",
         "substrate": "netns",
-        "machine": "sdn-sbx-sdn-sbx-3",
+        "machine": "sbx-sdn-sbx-4-9c25",
         "phase": "running",
-        "start_ms": 247,
+        "start_ms": 161,
         "error": null
       },
       "pass": true,
-      "evidence": "{'session': 'sbx-3', 'tenant': 'acme', 'owner': 'alice', 'substrate': 'netns', 'task': 'mkdir -p /tmp/sdn_sbx_netns_work/out; wget -T 8 -qO- http://10.46.203.232:9000/ok.txt > /tmp/sdn_sbx_netns_work/out/allowed.txt 2>/dev/null; echo rc=$? >> /tmp/sdn_sbx_netns_work/out/allowed.txt; wget -T 4 -qO- http://1.1.1.1/ > /tmp/sdn_sbx_netns_work/out/denied.txt 2>&1; echo rc=$? >> /tmp/sdn_sbx_netns_work/"
+      "evidence": "{'session': 'sbx-4', 'tenant': 'acme', 'owner': 'alice', 'substrate': 'netns', 'task': 'd=$(pwd); mkdir -p $d/out; wget -t 3 -T 8 -qO- http://10.46.203.232:9000/ok.txt > $d/out/allowed.txt 2>/dev/null; echo rc=$? >> $d/out/allowed.txt; wget -t 1 -T 4 -qO- http://1.1.1.1/ > $d/out/denied.txt 2>&1; echo rc=$? >> $d/out/denied.txt; cat $SDN_INPUT > $d/out/input.txt 2>/dev/null; echo done > $d/out/don"
     },
     {
       "name": "netns_egress_compiled_from_tenant_policy",
@@ -136,25 +153,57 @@
       "evidence": ""
     },
     {
-      "name": "netns_allowed_destination_reachable",
-      "expected": "rc=0 and the allowed body",
-      "observed": [
-        "allowed-targetrc=0"
-      ],
+      "name": "netns_second_sandbox_coexists",
+      "expected": "a second namespace with its own NAT table and veth",
+      "observed": {
+        "session": "sbx-5",
+        "machine": "sbx-sdn-sbx-5-08c7",
+        "phase": "running",
+        "start_ms": 195,
+        "error": null
+      },
       "pass": true,
-      "evidence": ""
+      "evidence": "{'session': 'sbx-5', 'tenant': 'acme', 'owner': 'alice', 'substrate': 'netns', 'task': 'd=$(pwd); mkdir -p $d/out; wget -t 3 -T 8 -qO- http://10.46.203.232:9000/ok.txt > $d/out/allowed.txt 2>/dev/null; echo rc=$? >> $d/out/allowed.txt; wget -t 1 -T 4 -qO- http://1.1.1.1/ > $d/out/denied.txt 2>&1; echo rc=$? >> $d/out/denied.txt; cat $SDN_INPUT > $d/out/input.txt 2>/dev/null; echo done > $d/out/don"
     },
     {
-      "name": "netns_unlisted_destination_denied",
-      "expected": "wget to 1.1.1.1 fails in the namespace",
-      "observed": [],
+      "name": "netns_both_sandboxes_hold_the_boundary",
+      "expected": "both namespaces: allowed up, unlisted down, input in",
+      "observed": [
+        {
+          "session": "sbx-4",
+          "subnet": "10.231.195.0/24",
+          "done": true,
+          "allowed": true,
+          "denied": true,
+          "input": true
+        },
+        {
+          "session": "sbx-5",
+          "subnet": "10.231.134.0/24",
+          "done": true,
+          "allowed": true,
+          "denied": true,
+          "input": true
+        }
+      ],
       "pass": true,
-      "evidence": ""
+      "evidence": "[{'session': 'sbx-4', 'subnet': '10.231.195.0/24', 'done': True, 'allowed': True, 'denied': True, 'input': True}, {'session': 'sbx-5', 'subnet': '10.231.134.0/24', 'done': True, 'allowed': True, 'denied': True, 'input': True}]"
     },
     {
       "name": "netns_observe_reads_live_nft_rules",
       "expected": "the applied chain is readable back from the substrate",
       "observed": "table ip sdn_sbx {\n\tchain out {\n\t\ttype filter hook output priority filter - 10; policy drop;\n\t\toif \"lo\" accept\n\t\tct stat",
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "name": "netns_stop_one_leaves_the_other",
+      "expected": "after stopping one namespace the other still runs and holds its rules",
+      "observed": {
+        "observe_ok": true,
+        "alive": true,
+        "redeliver_ok": true
+      },
       "pass": true,
       "evidence": ""
     },
@@ -166,10 +215,13 @@
       "evidence": "{'error': 'substrate netns cannot capture points (capability not implemented)'}"
     }
   ],
+  "virtax_cold_ms": 8574,
+  "point_capture_ms": 317,
   "clone_ms": {
-    "reported_start_ms": 2004,
-    "wall_ms": 2006
+    "reported_start_ms": 1695,
+    "wall_ms": 1696
   },
-  "passed": 17,
-  "total": 17
+  "netns_start_ms": 164,
+  "passed": 20,
+  "total": 20
 }

@@ -42,20 +42,26 @@ See [`docs/sdn-three-layers.md`](docs/sdn-three-layers.md) (architecture + revie
 [`docs/sdn-v3-plan.md`](docs/sdn-v3-plan.md) (the v3 boundary) and
 [`docs/sdn-v3-result.md`](docs/sdn-v3-result.md) (one-page result).
 
-## Start a sandbox for a task
+## Start a sandbox for a task (the sandbox service)
 
 ```
 POST /sandboxes  {"tenant":"acme","owner":"alice","task":"...","substrate":"virtax"}
 ```
 
-The sandbox service (`sdnbin --mode sandboxd`) compiles the tenant's SDN policy into whatever the
-substrate enforces, places the workload on it under that policy, pushes the prepared input in
-read-only, and copies results out as a digest-checked inbox file. Substrates are adapters behind
+`sdnbin --mode sandboxd` compiles the tenant's SDN policy into whatever the substrate enforces,
+places the workload on it under that policy, pushes the prepared input in read-only *before* the
+task starts, and copies results out as a digest-checked inbox file. Substrates are adapters behind
 one contract (`Apply(policy) / Start / Observe / Deliver / Stop`, plus optional point capture):
 **virtax** (OCI machine on a per-session virtax network, clone from a captured point) and the
 repo's own **netns** dataplane (veth + masquerade + nftables chain per session). Adding a cloud or
 a VMM is a new adapter, not a new API — see [`docs/sdn-virtax-sandbox.md`](docs/sdn-virtax-sandbox.md)
 and the one-page pitch [`docs/pitch.md`](docs/pitch.md).
+
+This service is **not** the v3 boundary and does not replace it: it has no grants, no audit chain
+and no one-time delivery, and an allowed destination is reachable through it. The v3 boundary
+(agent + broker routes: `/grants`, `/prepare`, `/private/start`, `/deliver`) is the component that
+stops egress; the sandbox service is the component that makes a tenant's policy portable across
+substrates.
 
 ## Run it (on egress-a, as root, a couple of commands)
 

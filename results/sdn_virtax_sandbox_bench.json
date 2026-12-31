@@ -1,0 +1,74 @@
+{
+  "ts": "2026-12-31T04:26:01Z",
+  "n": 5,
+  "rows": {
+    "vx_machine_create_bare": {
+      "n": 5,
+      "min": 6149,
+      "p50": 6471,
+      "max": 6907,
+      "samples": [
+        6746,
+        6907,
+        6471,
+        6149,
+        6382
+      ]
+    },
+    "sandbox_create_virtax_cold": {
+      "n": 5,
+      "min": 7488,
+      "p50": 7814,
+      "max": 17217,
+      "samples": [
+        17217,
+        7814,
+        7488,
+        8007,
+        7646
+      ]
+    },
+    "point_capture": {
+      "n": 5,
+      "min": 312,
+      "p50": 327,
+      "max": 341,
+      "samples": [
+        327,
+        335,
+        341,
+        314,
+        312
+      ]
+    },
+    "clone_from_point": {
+      "n": 5,
+      "min": 1814,
+      "p50": 1967,
+      "max": 2206,
+      "samples": [
+        2062,
+        1967,
+        2206,
+        1836,
+        1814
+      ]
+    },
+    "netns_sandbox_start": {
+      "n": 5,
+      "min": 172,
+      "p50": 200,
+      "max": 226,
+      "samples": [
+        187,
+        201,
+        172,
+        226,
+        200
+      ]
+    }
+  },
+  "failures": {
+    "sandbox_create_virtax_cold": []
+  }
+}

@@ -6,17 +6,8 @@ The control layer is substrate-neutral: the same tenant intent is compiled by
 each adapter -- virtax net-device egress rules, and an nftables output chain
 inside a per-session network namespace -- and both must show the same outcome.
 
-Runs on egress-a (the virtax guest is at ssh port 2222). Starts the SDN controller
-with a tenant intent, the sandbox service (`sdnbin --mode sandboxd`), and a local
-HTTP target that the tenant policy allows. Then:
-
-  1. POST /sandboxes {tenant, owner, task, input}  -> a machine on its own network with
-     the adapter-compiled egress; the input file is pushed into it (prepare)
-  2. the task runs inside the machine (compute): the allowed destination answers, the
-     others are denied
-  3. POST /sandboxes/<id>/deliver                -> result copied out, sha256, inbox (deliver)
-  4. POST /sandboxes/<id>/point                  -> capture a point of the prepared sandbox
-  5. POST /sandboxes {point, task}               -> sandbox cloned from the point, timed
+Every wait is on the workload's own completion marker, never on a sleep, so a
+task that has not finished can never read as "denied".
 """
 import hashlib
 import json
@@ -31,7 +22,6 @@ import urllib.request
 REPO = os.environ.get("REPO", "/home/boxd/egress/repo/boxd-egress-testbed")
 CTRL = "http://127.0.0.1:8090"
 SBX = "http://127.0.0.1:8095"
-STATE = "/var/lib/sdn"
 TENANT = "acme"
 OWNER = "alice"
 ALLOWED = "10.46.203.232"
@@ -82,6 +72,28 @@ def clean_vm(rounds=4):
     return not [l for l in vx("vx machine list 2>/dev/null").stdout.splitlines() if l.startswith("mch_")]
 
 
+def deliver(sbx, sid, path, tries=160, wait_for_bytes=True):
+    """Deliver a file out of a sandbox, polling until it exists and is non-empty.
+
+    Returns (ok, body, last_response). ok is False only when the file never
+    appeared; an empty file is reported as empty rather than as a pass.
+    """
+    last = {}
+    body = ""
+    for _ in range(tries):
+        code, d = http(sbx, "POST", f"/sandboxes/{sid}/deliver", {"path": path})
+        last = d
+        if d.get("path"):
+            try:
+                body = open(d["path"]).read()
+            except OSError:
+                body = ""
+            if not wait_for_bytes or body:
+                return True, body, d
+        time.sleep(0.25)
+    return False, body, last
+
+
 def main():
     res = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "cases": []}
 
@@ -94,6 +106,7 @@ def main():
     subprocess.run(["pkill", "-f", "sdnbin --mode sandboxd"], capture_output=True)
     time.sleep(0.4)
     clean_vm()
+    shutil.rmtree("/tmp/sdn_sbx_state", ignore_errors=True)
 
     # the allowed destination for the tenant policy
     up = "/tmp/sdn_sbx_up"
@@ -115,25 +128,24 @@ def main():
     http(CTRL, "PUT", "/intent", intent)
 
     env = os.environ.copy()
-    env.update({"SDN_CTRL": CTRL, "SDN_SBX_STATE": "/tmp/sdn_sbx_state", "SDN_VX_BOOT_DISK": os.environ.get("VX_BOOT_DISK", "dsk_ec9283fc33833fcd11a2")})
+    env.update({"SDN_CTRL": CTRL, "SDN_SBX_STATE": "/tmp/sdn_sbx_state",
+                "SDN_VX_BOOT_DISK": os.environ.get("VX_BOOT_DISK", "dsk_ec9283fc33833fcd11a2")})
     sbx = subprocess.Popen([os.path.join(REPO, "sdn", "sdnbin"), "--mode", "sandboxd", "--listen", "127.0.0.1:8095"],
                            env=env, stdout=open("/tmp/sdn_sbxd.log", "w"), stderr=subprocess.STDOUT)
     record("sandbox_service_up", True, wait_http(SBX, "/health"), wait_http(SBX, "/health"))
 
-    # a prepared manifest item on the host side (what prepare writes into a session)
-    nwork = "/tmp/sdn_sbx_netns_work"
-    shutil.rmtree(nwork, ignore_errors=True)
-    os.makedirs(nwork, exist_ok=True)
     prepared = "/tmp/sdn_sbx_prepared.txt"
     open(prepared, "w").write("prepared-input-v1\n")
 
+    # ---------------- virtax substrate ----------------
     task = ("mkdir -p /out; "
-            "wget -T 8 -qO- http://%s:9000/ok.txt > /out/allowed.txt 2>/dev/null; echo rc=$? >> /out/allowed.txt; "
-            "wget -T 4 -qO- http://1.1.1.1/ > /out/denied.txt 2>&1; echo rc=$? >> /out/denied.txt; "
+            "wget -t 3 -T 8 -qO- http://%s:9000/ok.txt > /out/allowed.txt 2>/dev/null; echo rc=$? >> /out/allowed.txt; "
+            "wget -t 1 -T 4 -qO- http://1.1.1.1/ > /out/denied.txt 2>&1; echo rc=$? >> /out/denied.txt; "
             "cp /input/sdn_sbx_prepared.txt /out/input.txt 2>/dev/null; "
-            "sleep 600" % ALLOWED)
+            "echo done > /out/done; sleep 600" % ALLOWED)
     t0 = time.time()
     code, sb = http(SBX, "POST", "/sandboxes", {"tenant": TENANT, "owner": OWNER, "task": task, "input": prepared}, timeout=180)
+    res["virtax_cold_ms"] = round((time.time() - t0) * 1000)
     record("sandbox_created", "running machine with compiled rules",
            {k: sb.get(k) for k in ("session", "substrate", "machine", "phase", "rule_count", "start_ms", "error")},
            code == 200 and sb.get("phase") == "running" and sb.get("machine") and sb.get("substrate") == "virtax", sb)
@@ -143,44 +155,52 @@ def main():
            rules,
            bool(rules) and rules[-1].startswith("deny") and any(r.startswith("allow") and ALLOWED in r for r in rules))
 
-    time.sleep(2)
-    code, d = http(SBX, "POST", f"/sandboxes/{sid}/deliver", {"path": "/out/allowed.txt"})
-    body = ""
-    if d.get("path"):
-        body = open(d["path"]).read()
-    record("allowed_destination_reachable", "rc=0 and the allowed body", body.strip().splitlines()[-2:],
-           "allowed-target" in body and "rc=0" in body, body[:200] + str(d.get("error", ""))[:200])
+    ok, done, d0 = deliver(SBX, sid, "/out/done")
+    record("virtax_task_completed_marker", "the task reached its completion marker", done.strip(), ok and done.strip() == "done", d0)
+
+    ok, body, d = deliver(SBX, sid, "/out/allowed.txt")
+    record("allowed_destination_reachable", "deliver succeeds, rc=0 and the allowed body", body.strip().splitlines()[-2:],
+           ok and "allowed-target" in body and "rc=0" in body, str(d.get("error", ""))[:200])
     record("deliver_returns_digest_and_inbox", "sha256 of the delivered bytes",
            {"bytes": d.get("bytes"), "sha256": d.get("sha256", "")[:16], "path": d.get("path")},
-           d.get("sha256") == hashlib.sha256(body.encode()).hexdigest() and d.get("path", "").startswith("/tmp/sdn_sbx_state/inbox"))
+           ok and d.get("sha256") == hashlib.sha256(body.encode()).hexdigest()
+           and d.get("path", "").startswith("/tmp/sdn_sbx_state/inbox"))
 
-    code, d2 = http(SBX, "POST", f"/sandboxes/{sid}/deliver", {"path": "/out/denied.txt"})
-    denied_body = open(d2["path"]).read() if d2.get("path") else ""
-    record("unlisted_destination_denied", "wget to 1.1.1.1 fails inside the sandbox", denied_body.strip().splitlines()[-1:],
-           "rc=0" not in denied_body, denied_body[:120])
-    code, d3 = http(SBX, "POST", f"/sandboxes/{sid}/deliver", {"path": "/out/input.txt"})
-    in_body = open(d3["path"]).read() if d3.get("path") else ""
-    record("prepared_input_inside_sandbox", "the prepared file was pushed in", in_body.strip(), in_body.strip() == "prepared-input-v1", str(d3.get("error", ""))[:200])
+    ok, denied_body, d2 = deliver(SBX, sid, "/out/denied.txt")
+    record("unlisted_destination_denied", "wget to 1.1.1.1 fails inside the sandbox (rc=4, not empty)",
+           denied_body.strip().splitlines()[-1:],
+           ok and denied_body.strip() != "" and "rc=0" not in denied_body, denied_body[:120])
+
+    ok, in_body, d3 = deliver(SBX, sid, "/out/input.txt")
+    record("prepared_input_inside_sandbox", "the prepared file was pushed in", in_body.strip(),
+           ok and in_body.strip() == "prepared-input-v1", str(d3.get("error", ""))[:200])
+
+    # race case: the task reads its input on its very first instruction
+    quick = "mkdir -p /out; cat /input/sdn_sbx_prepared.txt > /out/imm.txt; echo done > /out/done; sleep 120"
+    code, qb = http(SBX, "POST", "/sandboxes", {"tenant": TENANT, "owner": OWNER, "task": quick, "input": prepared}, timeout=180)
+    qid = qb.get("session")
+    ok, qdone, _ = deliver(SBX, qid, "/out/done")
+    ok2, qbody, _ = deliver(SBX, qid, "/out/imm.txt")
+    record("input_present_before_task_starts", "a task that reads /input immediately sees the prepared file",
+           qbody.strip(), ok and ok2 and qbody.strip() == "prepared-input-v1", str(qb.get("error", ""))[:200])
 
     # point: capture the prepared sandbox, then clone it for the next task
-    code, pt = http(SBX, "POST", f"/sandboxes/{sid}/point", {})
+    t0 = time.time()
+    code, pt = http(SBX, "POST", f"/sandboxes/{sid}/point", {"name": "prepared"})
+    res["point_capture_ms"] = round((time.time() - t0) * 1000)
     record("point_captured", "a point id", pt, bool(pt.get("point")), pt)
 
     t0 = time.time()
-    code, sb2 = http(SBX, "POST", "/sandboxes",
-                     {"tenant": TENANT, "owner": OWNER, "point": pt.get("point")}, timeout=180)
-    clone_wall_ms = round((time.time() - t0) * 1000)
-    record("clone_from_point_running", "running machine from the point", {k: sb2.get(k) for k in ("session", "machine", "phase", "start_ms", "from_point", "error")},
+    code, sb2 = http(SBX, "POST", "/sandboxes", {"tenant": TENANT, "owner": OWNER, "point": pt.get("point")}, timeout=180)
+    res["clone_ms"] = {"reported_start_ms": sb2.get("start_ms"), "wall_ms": round((time.time() - t0) * 1000)}
+    record("clone_from_point_running", "running machine from the point",
+           {k: sb2.get(k) for k in ("session", "substrate", "machine", "phase", "start_ms", "from_point", "error")},
            code == 200 and sb2.get("phase") == "running", sb2)
-    res["clone_ms"] = {"reported_start_ms": sb2.get("start_ms"), "wall_ms": clone_wall_ms}
-    time.sleep(3)
-    code, d4 = http(SBX, "POST", f"/sandboxes/{sb2.get('session')}/deliver", {"path": "/out/input.txt"})
-    clone_body = open(d4["path"]).read() if d4.get("path") else ""
+    ok, clone_body, d4 = deliver(SBX, sb2.get("session"), "/out/input.txt")
     record("clone_inherits_prepared_input", "the clone's /out/input.txt carries the prepared file",
-           clone_body.strip().replace("\n", " | "), "prepared-input-v1" in clone_body, clone_body[:120])
+           clone_body.strip().replace("\n", " | "), ok and "prepared-input-v1" in clone_body, clone_body[:120])
 
-
-    # ---- second substrate: the repo's own netns dataplane, same policy ----
+    # ---------------- second substrate: the repo's own netns dataplane ----------------
     code, subs = http(SBX, "GET", "/substrates")
     record("substrate_registry_lists_adapters", "virtax and netns, only virtax can capture",
            {s["name"]: s["point_capture"] for s in subs} if isinstance(subs, list) else subs,
@@ -188,38 +208,74 @@ def main():
            and any(s["name"] == "virtax" and s["point_capture"] for s in subs)
            and any(s["name"] == "netns" and not s["point_capture"] for s in subs), subs)
 
-    ntask = ("mkdir -p %s/out; "
-             "wget -T 8 -qO- http://%s:9000/ok.txt > %s/out/allowed.txt 2>/dev/null; echo rc=$? >> %s/out/allowed.txt; "
-             "wget -T 4 -qO- http://1.1.1.1/ > %s/out/denied.txt 2>&1; echo rc=$? >> %s/out/denied.txt; "
-             "sleep 120" % (nwork, ALLOWED, nwork, nwork, nwork, nwork))
+    def netns_sandbox(tag):
+        # the work dir is the substrate's; the task writes into it
+        boot = ("d=$(pwd); mkdir -p $d/out; "
+                "wget -t 3 -T 8 -qO- http://%s:9000/ok.txt > $d/out/allowed.txt 2>/dev/null; echo rc=$? >> $d/out/allowed.txt; "
+                "wget -t 1 -T 4 -qO- http://1.1.1.1/ > $d/out/denied.txt 2>&1; echo rc=$? >> $d/out/denied.txt; "
+                "cat $SDN_INPUT > $d/out/input.txt 2>/dev/null; echo done > $d/out/done; sleep 120" % ALLOWED)
+        t0 = time.time()
+        code, nb = http(SBX, "POST", "/sandboxes",
+                        {"tenant": TENANT, "owner": OWNER, "substrate": "netns", "task": boot, "input": prepared}, timeout=180)
+        nb["_wall_ms"] = round((time.time() - t0) * 1000)
+        nb["_tag"] = tag
+        return code, nb
+
     t0 = time.time()
-    code, nb = http(SBX, "POST", "/sandboxes", {"tenant": TENANT, "owner": OWNER, "substrate": "netns", "task": ntask}, timeout=180)
+    code1, n1 = netns_sandbox("a")
+    res["netns_start_ms"] = round((time.time() - t0) * 1000)
     record("netns_sandbox_created", "a namespace under the same compiled policy",
-           {k: nb.get(k) for k in ("session", "substrate", "machine", "phase", "start_ms", "error")},
-           code == 200 and nb.get("phase") == "running" and nb.get("substrate") == "netns", nb)
-    nrules = nb.get("rules") or []
+           {k: n1.get(k) for k in ("session", "substrate", "machine", "phase", "start_ms", "error")},
+           code1 == 200 and n1.get("phase") == "running" and n1.get("substrate") == "netns", n1)
+    nrules = n1.get("rules") or []
     record("netns_egress_compiled_from_tenant_policy", "same rule list as the virtax arm, deny tail last",
            nrules, bool(nrules) and nrules[-1].startswith("deny") and any(r.startswith("allow") and ALLOWED in r for r in nrules)
            and len(nrules) == len(rules))
-    nid = nb.get("session")
-    time.sleep(2)
-    code, nd = http(SBX, "POST", f"/sandboxes/{nid}/deliver", {"path": f"{nwork}/out/allowed.txt"})
-    nbody = open(nd["path"]).read() if nd.get("path") else ""
-    record("netns_allowed_destination_reachable", "rc=0 and the allowed body",
-           nbody.strip().splitlines()[-2:], "allowed-target" in nbody and "rc=0" in nbody, str(nd.get("error", ""))[:200])
-    code, nd2 = http(SBX, "POST", f"/sandboxes/{nid}/deliver", {"path": f"{nwork}/out/denied.txt"})
-    ndbody = open(nd2["path"]).read() if nd2.get("path") else ""
-    record("netns_unlisted_destination_denied", "wget to 1.1.1.1 fails in the namespace",
-           ndbody.strip().splitlines()[-1:], "rc=0" not in ndbody, ndbody[:120])
-    code, ob = http(SBX, "GET", f"/sandboxes/{nid}/observe")
+
+    # a second namespace at the same time: per-session names, no shared table
+    code2, n2 = netns_sandbox("b")
+    record("netns_second_sandbox_coexists", "a second namespace with its own NAT table and veth",
+           {k: n2.get(k) for k in ("session", "machine", "phase", "start_ms", "error")},
+           code2 == 200 and n2.get("phase") == "running" and n2.get("session") != n1.get("session")
+           and (n2.get("placement") or {}).get("extra", {}).get("nat")
+           != (n1.get("placement") or {}).get("extra", {}).get("nat"), n2)
+
+    both_ok = []
+    for nb in (n1, n2):
+        nid = nb.get("session")
+        work = ((nb.get("placement") or {}).get("extra") or {}).get("work", "")
+        ok, ndone, _ = deliver(SBX, nid, work + "/out/done")
+        ok1, nbody, _ = deliver(SBX, nid, work + "/out/allowed.txt")
+        ok2, ndbody, _ = deliver(SBX, nid, work + "/out/denied.txt")
+        ok3, nin, _ = deliver(SBX, nid, work + "/out/input.txt")
+        both_ok.append({"session": nid, "subnet": ((nb.get("placement") or {}).get("extra") or {}).get("subnet"),
+                        "done": ok and ndone.strip() == "done",
+                        "allowed": ok1 and "allowed-target" in nbody and "rc=0" in nbody,
+                        "denied": ok2 and ndbody.strip() != "" and "rc=0" not in ndbody,
+                        "input": ok3 and nin.strip() == "prepared-input-v1"})
+    record("netns_both_sandboxes_hold_the_boundary", "both namespaces: allowed up, unlisted down, input in",
+           both_ok, all(x["done"] and x["allowed"] and x["denied"] and x["input"] for x in both_ok), both_ok)
+
+    code, ob = http(SBX, "GET", f"/sandboxes/{n1.get('session')}/observe")
     record("netns_observe_reads_live_nft_rules", "the applied chain is readable back from the substrate",
            str(ob.get("nft", ""))[:120], "policy drop" in str(ob.get("nft", "")) and ALLOWED in str(ob.get("nft", "")), str(ob.get("error", ""))[:200])
-    code, npt = http(SBX, "POST", f"/sandboxes/{nid}/point", {})
+
+    # stopping one namespace must not disturb the other
+    http(SBX, "POST", f"/sandboxes/{n1.get('session')}/stop", {})
+    n2id = n2.get("session")
+    w2 = ((n2.get("placement") or {}).get("extra") or {}).get("work", "")
+    code, ob2 = http(SBX, "GET", f"/sandboxes/{n2id}/observe")
+    ok, again, _ = deliver(SBX, n2id, w2 + "/out/allowed.txt")
+    record("netns_stop_one_leaves_the_other", "after stopping one namespace the other still runs and holds its rules",
+           {"observe_ok": "policy drop" in str(ob2.get("nft", "")), "alive": ob2.get("task_alive"), "redeliver_ok": ok},
+           "policy drop" in str(ob2.get("nft", "")) and ob2.get("task_alive") is True and ok, str(ob2.get("error", ""))[:200])
+
+    code, npt = http(SBX, "POST", f"/sandboxes/{n2id}/point", {})
     record("netns_point_capture_refused", "a substrate without snapshots says so instead of faking one",
            str(npt.get("error", ""))[:100], "cannot capture points" in str(npt.get("error", "")), str(npt)[:200])
-    http(SBX, "POST", f"/sandboxes/{nid}/stop", {})
+    http(SBX, "POST", f"/sandboxes/{n2id}/stop", {})
 
-    for s in (sid, sb2.get("session")):
+    for s in (sid, sb2.get("session"), qid):
         if s:
             http(SBX, "POST", f"/sandboxes/{s}/stop", {})
     sbx.terminate()

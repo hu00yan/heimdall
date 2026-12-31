@@ -46,6 +46,7 @@ type Sandbox struct {
 	Rules      []string          `json:"rules"`
 	Applied    AppliedPolicy     `json:"-"`
 	Domains    []DomainAllow     `json:"domains,omitempty"`
+	PolicyNote string            `json:"policy_note,omitempty"`
 	RulesNative any              `json:"-"`
 	CreatedMS  int64             `json:"created_ms"`
 	StartedMS  int64             `json:"started_ms"`
@@ -114,6 +115,9 @@ func (s *SandboxService) start(tenant, owner, task, point, inputPath, substrateN
 		return fail(err)
 	}
 	sb.Applied, sb.Rules, sb.RuleCount = pol, pol.Rules, len(pol.Rules)
+	if len(policy.Domains) > 0 {
+		sb.PolicyNote = "domain/SNI allows are carried but NOT enforced by this substrate's rule engine (L3/L4 only); enforce them at the egress hop"
+	}
 
 	spec := SandboxSpec{Session: id, Tenant: tenant, Owner: owner, Task: task, Point: point, InputPath: inputPath, Policy: policy}
 	t0 := time.Now()

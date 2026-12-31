@@ -4,10 +4,13 @@ package main
 // per-session network namespace -- the repo's own standalone dataplane instead
 // of a VMM. A namespace gets a veth pair, a /24 of its own with masquerade on
 // the host uplink, and an output chain whose policy is drop with the compiled
-// allows above it. No snapshot/clone: this substrate is the small one.
+// allows above it. Everything per-session (namespace, veth, subnet, NAT table)
+// is uniquely named, so sandboxes coexist. No snapshot/clone: this substrate is
+// the small one.
 
 import (
-	"encoding/json"
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"os"
 	"os/exec"
@@ -20,12 +23,19 @@ import (
 
 type netnsSubstrate struct {
 	mu       sync.Mutex
-	seq      int
 	stateDir string
 	wg       sync.WaitGroup
 }
 
 func (n *netnsSubstrate) Name() string { return "netns" }
+
+func randHex(nbytes int) string {
+	b := make([]byte, nbytes)
+	if _, err := rand.Read(b); err != nil {
+		return fmt.Sprintf("%x", os.Getpid())
+	}
+	return hex.EncodeToString(b)
+}
 
 func nftAllowLine(a PolicyAllow) string {
 	if a.Protocol == "" || a.Protocol == "any" {
@@ -112,28 +122,38 @@ func upLink() string {
 
 func (n *netnsSubstrate) Start(spec SandboxSpec, pol AppliedPolicy) (Placement, error) {
 	script, _ := pol.Native.(string)
-	n.mu.Lock()
-	n.seq++
-	seq := n.seq
-	n.mu.Unlock()
-
-	ns := "sbx-" + sanitize(spec.Session)
-	hostEnd, nsEnd := fmt.Sprintf("sbxv%dh", seq), fmt.Sprintf("sbxv%dn", seq)
-	subnet := fmt.Sprintf("10.231.%d.0/24", seq)
-	gw, ip := fmt.Sprintf("10.231.%d.1", seq), fmt.Sprintf("10.231.%d.2", seq)
+	// a free /24: the host route table is authoritative for what is in use
+	tag := randHex(4)
+	octet := 1
+	for i := 0; i < 40; i++ {
+		tag = randHex(4)
+		v, err := strconv.ParseUint(tag, 16, 32)
+		if err != nil {
+			continue
+		}
+		octet = int(v%250) + 1
+		out, _ := exec.Command("sh", "-c", fmt.Sprintf("ip route show | grep -c '10.231.%d[.]'", octet)).Output()
+		if strings.TrimSpace(string(out)) == "0" {
+			break
+		}
+	}
+	ns := "sbx-" + sanitize(spec.Session) + "-" + tag[:4]
+	hostEnd, nsEnd := "sbxv"+tag, "sbxn"+tag
+	natTable := "sdnnat" + tag
+	subnet := fmt.Sprintf("10.231.%d.0/24", octet)
+	gw, ip := fmt.Sprintf("10.231.%d.1", octet), fmt.Sprintf("10.231.%d.2", octet)
 	link := upLink()
 	if link == "" {
 		return Placement{}, fmt.Errorf("netns: no default route to masquerade behind")
 	}
 	pl := Placement{Substrate: "netns", Ref: ns,
-		Extra: map[string]string{"netns": ns, "ip": ip, "subnet": subnet, "uplink": link, "veth": hostEnd}}
+		Extra: map[string]string{"netns": ns, "ip": ip, "subnet": subnet, "uplink": link, "veth": hostEnd, "nat": natTable}}
 
 	teardown := func() {
-		_, _ = sudo("nft", "delete", "table", "ip", "sdn_sbx_nat")
+		_, _ = sudo("nft", "delete", "table", "ip", natTable)
 		_, _ = sudo("ip", "netns", "del", ns)
 		_, _ = sudo("ip", "link", "del", hostEnd)
 	}
-	teardown()
 	steps := [][]string{
 		{"ip", "netns", "add", ns},
 		{"ip", "link", "add", hostEnd, "type", "veth", "peer", "name", nsEnd},
@@ -145,9 +165,9 @@ func (n *netnsSubstrate) Start(spec SandboxSpec, pol AppliedPolicy) (Placement, 
 		{"ip", "netns", "exec", ns, "ip", "addr", "add", ip + "/24", "dev", nsEnd},
 		{"ip", "netns", "exec", ns, "ip", "route", "add", "default", "via", gw},
 		{"sysctl", "-q", "-w", "net.ipv4.ip_forward=1"},
-		{"nft", "add", "table", "ip", "sdn_sbx_nat"},
-		{"nft", "add", "chain", "ip", "sdn_sbx_nat", "post", "{", "type", "nat", "hook", "postrouting", "priority", "srcnat", ";", "}"},
-		{"nft", "add", "rule", "ip", "sdn_sbx_nat", "post", "oifname", link, "ip", "saddr", subnet, "masquerade"},
+		{"nft", "add", "table", "ip", natTable},
+		{"nft", "add", "chain", "ip", natTable, "post", "{", "type", "nat", "hook", "postrouting", "priority", "srcnat", ";", "}"},
+		{"nft", "add", "rule", "ip", natTable, "post", "oifname", link, "ip", "saddr", subnet, "masquerade"},
 	}
 	for _, st := range steps {
 		if out, err := sudo(st...); err != nil {
@@ -164,12 +184,36 @@ func (n *netnsSubstrate) Start(spec SandboxSpec, pol AppliedPolicy) (Placement, 
 		return pl, fmt.Errorf("netns nft apply: %v: %s", err, strings.TrimSpace(string(out)))
 	}
 
-	work := filepath.Join(n.stateDir, "netns", sanitize(spec.Session))
+	work := filepath.Join(n.stateDir, "netns", sanitize(spec.Session)+"-"+tag[:4])
 	if err := os.MkdirAll(work, 0o755); err != nil {
 		teardown()
 		return pl, err
 	}
-	run := exec.Command("sudo", "-n", "ip", "netns", "exec", ns, "sh", "-c", spec.Task)
+	pl.Extra["work"] = work
+
+	// prepare: the prepared input is copied into the session dir, read-only,
+	// and its path is exported to the task (this substrate shares the host fs)
+	task := spec.Task
+	if spec.InputPath != "" {
+		inDir := filepath.Join(work, "input")
+		dst := filepath.Join(inDir, filepath.Base(spec.InputPath))
+		if b, err := os.ReadFile(spec.InputPath); err == nil {
+			if err := os.MkdirAll(inDir, 0o755); err == nil {
+				_ = os.Chmod(dst, 0o644)
+				if err := os.WriteFile(dst, b, 0o444); err != nil {
+					teardown()
+					return pl, fmt.Errorf("netns input: %v", err)
+				}
+			}
+		} else {
+			teardown()
+			return pl, fmt.Errorf("netns input: %v", err)
+		}
+		task = "export SDN_INPUT=" + shq(dst) + "; " + task
+		pl.Extra["input"] = dst
+	}
+
+	run := exec.Command("sudo", "-n", "ip", "netns", "exec", ns, "sh", "-c", task)
 	run.Dir = work
 	run.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	logf, err := os.Create(filepath.Join(work, "task.log"))
@@ -206,8 +250,8 @@ func (n *netnsSubstrate) Observe(p Placement) (map[string]any, error) {
 	if pid > 0 {
 		alive = syscall.Kill(pid, 0) == nil
 	}
-	return map[string]any{"substrate": "netns", "netns": ns, "ip": p.Extra["ip"], "task_alive": alive,
-		"nft": strings.TrimSpace(rules), "addr": strings.TrimSpace(addrs)}, nil
+	return map[string]any{"substrate": "netns", "netns": ns, "ip": p.Extra["ip"], "subnet": p.Extra["subnet"],
+		"task_alive": alive, "nft": strings.TrimSpace(rules), "addr": strings.TrimSpace(addrs)}, nil
 }
 
 func (n *netnsSubstrate) Deliver(p Placement, path string) ([]byte, error) {
@@ -219,8 +263,8 @@ func (n *netnsSubstrate) Stop(p Placement) error {
 	if pid, err := strconv.Atoi(p.Extra["pid"]); err == nil && pid > 0 {
 		_ = syscall.Kill(-pid, syscall.SIGKILL)
 	}
-	if p.Extra["subnet"] != "" {
-		_, _ = sudo("nft", "delete", "table", "ip", "sdn_sbx_nat")
+	if t := p.Extra["nat"]; t != "" {
+		_, _ = sudo("nft", "delete", "table", "ip", t)
 	}
 	_, _ = sudo("ip", "netns", "del", ns)
 	if v := p.Extra["veth"]; v != "" {
@@ -228,5 +272,3 @@ func (n *netnsSubstrate) Stop(p Placement) error {
 	}
 	return nil
 }
-
-var _ = json.Marshal

@@ -1,12 +1,25 @@
 # The sandbox service: one API, pluggable substrates
 
-`sbx` (the `sandboxd` mode of `sdnbin`) is the product surface of the v3 boundary: a caller
-says **"start a sandbox for task X"** and gets a running workload whose egress is the tenant's
-compiled SDN policy, with the prepare → compute → deliver boundary carried over it.
+`sandboxd` (a mode of `sdnbin`) is the product surface that answers **"start a sandbox for task
+X"**. A caller names a tenant, an owner and a task; the service compiles that tenant's SDN policy
+into whatever the substrate enforces, places the workload on it under that policy, pushes the
+prepared input in read-only before the task starts, and copies results out as a digest-checked
+inbox file.
 
-It is deliberately **not** built around one VMM or one cloud. The control layer knows one policy
-shape (`PolicyDevice`: device + CIDR allows with protocol/ports + domain allows) and one
-substrate contract; everything else is an adapter.
+## Two components, two jobs (do not read one as the other)
+
+| | **v3 boundary** (`sdnbin` agent + broker routes) | **sandbox service** (`sdnbin --mode sandboxd`) |
+|---|---|---|
+| question | what may *leave* a sandbox, and to whom | where does this sandbox *run*, under which compiled policy |
+| routes | `/grants`, `/prepare`, `/private/start`, `/deliver`, `/audit` | `/substrates`, `/sandboxes`, `/sandboxes/<id>/{point,deliver,observe,stop}` |
+| enforcement | grants consumed once, private netns with loopback only, digest-checked immutable snapshot, audit + revocation | the tenant's egress policy compiled into the substrate's rule engine |
+| egress after it | none at all (compute has no path out) | allowed destinations **are** reachable — this layer is a policy placement, not a last exit |
+
+So: `sandboxd` does **not** have grants, audit or the prepare/compute/deliver grant chain. Its
+`deliver` is an artifact copy-out (sha256 + inbox), not a grant-checked snapshot, and its `input`
+is a prepared file handed to the substrate before the task starts. The v3 boundary is the
+component that stops egress; `sandboxd` is the component that makes a tenant's policy portable
+across substrates.
 
 ## API
 
@@ -21,9 +34,7 @@ POST /sandboxes/<id>/deliver {path}                         -> sha256 + inbox pa
 POST /sandboxes/<id>/stop
 ```
 
-`substrate` defaults to `SDN_SUBSTRATE` (default `virtax`). `input` is the prepared file: a
-read-only artifact pushed into the workload before compute starts. `deliver` copies a file out,
-hashes it and drops it in the owner's inbox — the only way bytes leave.
+`substrate` defaults to `SDN_SUBSTRATE` (default `virtax`).
 
 ## The contract (`sdn/substrate.go`)
 
@@ -31,7 +42,7 @@ hashes it and drops it in the owner's inbox — the only way bytes leave.
 |---|---|
 | `Apply(policy)` | compile the neutral device policy into the substrate's own enforcement shape, report the compiled rules |
 | `Start(spec, applied)` | place the workload under that policy |
-| `Observe(placement)` | read back what the substrate actually holds (phase, applied rules) |
+| `Observe(placement)` | read back what the substrate actually holds (phase, applied rules, addresses) |
 | `Deliver(placement, path)` | read one file out of the workload |
 | `Stop(placement)` | tear the placement down |
 | `Capture(placement, name)` | **optional capability** (`PointCapturer`): snapshot so the next sandbox clones from it |
@@ -42,42 +53,67 @@ instead of faking a snapshot — the capability is advertised by `GET /substrate
 ## Adapters that ship
 
 **`virtax`** (`sdn/adapter_virtax.go`) — the tenant policy becomes virtax net-device egress rules
-(`CompileVirtax`: ordered allow rules + an explicit deny-all tail so "what no rule matches may
-leave" becomes default-deny, capped at 32 rules); the workload is an OCI machine on a
-per-session virtax network; input is pushed with `vx machine fs write`; `capture` takes a point
-and `POST /sandboxes {point}` clones from it on a copied boot disk. Reaches the cluster over SSH
-to the guest running the single-node install (docs/sdn-virtax-live.md).
+(`CompileVirtax`: ordered allows + an explicit deny-all tail so "what no rule matches may leave"
+becomes default-deny, capped at 32 rules). The workload is an OCI machine on a per-session virtax
+network, on its own copy of the boot disk (two sandboxes never hold the same disk). Prepare
+before compute is enforced by a boot gate: when an input is given the machine boots into
+`while [ ! -e /input/.sdn-ready ]; do sleep 0.05; done; <task>`, the service writes the input with
+`vx machine fs write --mode 444`, then writes the marker that opens the gate — the task cannot
+start before its input exists. `capture` takes a point; a clone copies the disk the point was
+captured on and boots from the point. `Stop` removes the machine and its disk.
 
 **`netns`** (`sdn/adapter_netns.go`) — the same policy compiled to nftables inside a per-session
-network namespace: a veth pair, a /24 of its own, masquerade on the host uplink, and an output
-chain with `policy drop` and the compiled allows above it, installed before the workload starts.
-No snapshots. This is the repo's own standalone dataplane, so the demo shows one policy
-compiled twice.
+network namespace: a veth pair, a free /24 of its own (chosen against the host route table),
+masquerade in a per-session NAT table on the host uplink, and an output chain with `policy drop`
+and the compiled allows above it, installed before the workload starts. Per-session names
+everywhere, so sandboxes coexist and stopping one leaves the others alone. The prepared input is
+copied into the session dir read-only and exported as `$SDN_INPUT` (this substrate shares the host
+filesystem). No snapshots.
 
 ## Measured (egress-a, virtax guest at ssh 2222, 2026-12-31)
 
-`tests/sdn_virtax_sandbox.py` — **17/17**:
+`tests/sdn_virtax_sandbox.py` — **20/20** (waits are on the task's own completion marker, never on
+a sleep, so an unfinished task can never read as "denied"):
 
 | case | result |
 |---|---|
-| virtax sandbox created (cold boot, OCI machine, own network, 3 rules) | 7935 ms |
-| egress compiled from the tenant policy (virtax / netns) | `allow 10.210.30.0/24`, `allow 10.46.203.232/32 tcp 9000`, `deny 0.0.0.0/0` — identical rule list on both |
-| allowed destination reachable (both substrates) | `rc=0` + body |
-| unlisted destination denied (both substrates) | wget fails |
-| deliver → sha256 + inbox | 19 bytes, digest matches, `…/inbox/sdn-alice/sbx-1-sdn-allowed-txt` |
-| prepared input pushed read-only, seen inside | `prepared-input-v1` |
-| point captured | 322 ms |
-| clone from point running | 2004 ms reported machine start (1110 ms in a second run) |
-| clone inherits the prepared input | yes |
-| netns sandbox created / observed | 247 ms; `nft list` shows `policy drop` + the allow |
-| netns point capture refused | capability error, not a fake point |
+| one policy, two substrates | identical rule list on both: `allow 10.210.30.0/24`, `allow 10.46.203.232/32 tcp 9000`, `deny 0.0.0.0/0` |
+| allowed destination reachable (both) | `rc=0` + body |
+| unlisted destination denied (both) | wget fails (`rc=1` virtax, `rc=4` netns), after the task's completion marker |
+| deliver → sha256 + inbox (both) | digest matches; `…/inbox/sdn-alice/sbx-1-sdn-allowed-txt` |
+| prepared input inside the sandbox (both) | `prepared-input-v1` (virtax `/input/…`, netns `$SDN_INPUT`) |
+| input present *before* the task starts | a task whose first instruction reads `/input` sees the file |
+| point capture | p50 327 ms (n=5, 312–341) |
+| clone from a point | p50 1967 ms (n=5, 1814–2206), inherits the prepared input |
+| two netns sandboxes at once | both hold the boundary (own subnet, own NAT table); stopping one leaves the other running and enforcing |
+| netns observe | `nft list` shows `policy drop` + the allow |
+| netns point capture | refused with a capability error |
+
+Timings n=5 with the bare `vx machine create` baseline: `tests/sdn_virtax_sandbox_bench.py`,
+`results/sdn_virtax_sandbox_bench.json` (ms):
+
+| row | min | p50 | max |
+|---|---|---|---|
+| bare `vx machine create` (baseline, no service) | 6149 | 6471 | 6907 |
+| sandbox create on virtax (own network + compiled egress + own disk) | 7488 | 7814 | 17217 |
+| point capture | 312 | 327 | 341 |
+| clone from a point | 1814 | 1967 | 2206 |
+| netns sandbox start | 172 | 200 | 226 |
+
+Every sandbox copies the disk it boots from (a cached copy of the boot disk, or the disk its point
+was captured on), with retries while the worker still holds the source (`vx` returns
+`failure=conflict` right after a machine is removed); that copy is why a cold start is about a
+second longer than the bare baseline, and why the slowest cold sample (17.2 s) sat through a
+release.
 
 ## Gaps, stated plainly
 
-- Domain/SNI policy is **not** expressible on either substrate (nftables here matches addresses;
-  virtax rules are L3/L4). It stays at the egress hop — the L7 module in this repo.
-- The `netns` substrate shares the host filesystem: it is a network-isolation sandbox, not a
-  machine boundary. Only the virtax adapter gives a real machine boundary.
-- The virtax cluster is a single node inside a nested KVM guest; the clone numbers include the
-  disk copy the CLI does per clone.
+- **Domain/SNI policy is not wired into `sandboxd`.** Both adapters consume the CIDR/protocol/port
+  allows only; a tenant's domain allows come back in `domains` with a `policy_note` saying they are
+  not enforced. They belong to the egress hop (the L7 module in this repo).
+- The `netns` substrate shares the host filesystem: it is network isolation, not a machine
+  boundary. Only the virtax adapter gives a real machine boundary.
+- The virtax adapter's substrates are a single-node cluster inside a nested KVM guest.
 - `point` capture is virtax-only today.
+- `sandboxd` has no grants, no audit chain and no one-time delivery — those live in the v3
+  boundary component (see the table at the top).
