@@ -2,7 +2,10 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/subtle"
+	"crypto/tls"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
@@ -167,9 +170,27 @@ type NodeStatus struct {
 // ---------------- helpers ----------------
 
 var (
-	authToken     = os.Getenv("SDN_AUTH_TOKEN")      // full access: controller, agents, ops
-	authReadToken = os.Getenv("SDN_AUTH_READ_TOKEN") // read-only: GET on the observability paths
+	authToken         = os.Getenv("SDN_AUTH_TOKEN")           // full access: controller, agents, ops
+	authTokenPrev     = os.Getenv("SDN_AUTH_TOKEN_PREV")      // previous admin token, rotation grace
+	authReadToken     = os.Getenv("SDN_AUTH_READ_TOKEN")      // read-only: GET on the observability paths
+	authReadTokenPrev = os.Getenv("SDN_AUTH_READ_TOKEN_PREV") // previous read token
+	tenantTokens      = os.Getenv("SDN_TENANT_TOKENS")        // "acme=tok1,beta=tok2"
+	tenantTokensPrev  = os.Getenv("SDN_TENANT_TOKENS_PREV")   // previous tenant tokens
 )
+
+type principal struct {
+	role   string // admin | read | tenant
+	tenant string
+}
+
+type principalKey struct{}
+
+func principalOf(r *http.Request) principal {
+	if p, ok := r.Context().Value(principalKey{}).(principal); ok {
+		return p
+	}
+	return principal{role: "admin"} // open development mode
+}
 
 // readPaths are the GET endpoints a read-only token may call.
 var readPaths = map[string]bool{
@@ -177,40 +198,118 @@ var readPaths = map[string]bool{
 	"/audit": true, "/audit/export": true, "/private/status": true,
 }
 
-func tokenEq(got, want string) bool {
-	return want != "" && subtle.ConstantTimeCompare([]byte(got), []byte(want)) == 1
+// tenantPaths are the endpoints a per-tenant token may call; the broker scopes
+// the data to the token's own tenant.
+var tenantPaths = map[string]bool{"/grants": true, "/grants/revoke": true, "/prepare": true, "/deliver": true}
+
+func parseTenantTokens(spec string) map[string]string {
+	out := map[string]string{}
+	for _, pair := range strings.Split(spec, ",") {
+		pair = strings.TrimSpace(pair)
+		i := strings.LastIndex(pair, "=")
+		if i <= 0 || i == len(pair)-1 {
+			continue
+		}
+		out[strings.TrimSpace(pair[i+1:])] = strings.TrimSpace(pair[:i])
+	}
+	return out
+}
+
+// tokenTable maps every accepted bearer token to its principal. A *_PREV value is
+// accepted alongside the current one so a token can be rotated without downtime:
+// set the new token, keep the old in *_PREV for the grace period, then drop it.
+func tokenTable() map[string]principal {
+	m := map[string]principal{}
+	add := func(tok, role, tenant string) {
+		if tok != "" {
+			m[tok] = principal{role: role, tenant: tenant}
+		}
+	}
+	add(authToken, "admin", "")
+	add(authTokenPrev, "admin", "")
+	add(authReadToken, "read", "")
+	add(authReadTokenPrev, "read", "")
+	for _, spec := range []string{tenantTokens, tenantTokensPrev} {
+		for tok, tenant := range parseTenantTokens(spec) {
+			add(tok, "tenant", tenant)
+		}
+	}
+	return m
 }
 
 // requireAuth: /health is open; with no token configured the API is open (development);
-// otherwise the admin token (SDN_AUTH_TOKEN) may call everything and the read token
-// (SDN_AUTH_READ_TOKEN) may only GET the observability endpoints. Request bodies are
-// capped at 8 MiB.
+// otherwise the admin token may call everything, the read token only GETs the
+// observability paths, and a tenant token only the broker paths (scoped to its tenant).
+// Request bodies are capped at 8 MiB.
 func requireAuth(mux *http.ServeMux) http.Handler {
+	table := tokenTable()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/health" {
 			mux.ServeHTTP(w, r)
 			return
 		}
-		if authToken == "" && authReadToken == "" {
+		if len(table) == 0 {
 			mux.ServeHTTP(w, r)
 			return
 		}
 		got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-		admin := tokenEq(got, authToken)
-		reader := r.Method == "GET" && readPaths[r.URL.Path] && tokenEq(got, authReadToken)
-		if !admin && !reader {
+		var p principal
+		found := false
+		for tok, pr := range table {
+			if subtle.ConstantTimeCompare([]byte(got), []byte(tok)) == 1 {
+				p, found = pr, true
+				break
+			}
+		}
+		if !found {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
+		}
+		switch p.role {
+		case "read":
+			if !(r.Method == "GET" && readPaths[r.URL.Path]) {
+				http.Error(w, "unauthorized", http.StatusUnauthorized)
+				return
+			}
+		case "tenant":
+			if !tenantPaths[r.URL.Path] {
+				http.Error(w, "forbidden", http.StatusForbidden)
+				return
+			}
 		}
 		if r.Body != nil && r.Method != "GET" && r.Method != "HEAD" {
 			r.Body = http.MaxBytesReader(w, r.Body, 8<<20)
 		}
-		mux.ServeHTTP(w, r)
+		mux.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), principalKey{}, p)))
 	})
+}
+
+// nodeScheme/nodeClient are what the controller uses to reach a worker agent.
+func nodeScheme() string {
+	if os.Getenv("SDN_TLS_CERT") != "" {
+		return "https"
+	}
+	return "http"
+}
+
+func nodeClient() *http.Client {
+	tr := &http.Transport{}
+	if ca := os.Getenv("SDN_TLS_CA"); ca != "" {
+		if pem, err := os.ReadFile(ca); err == nil {
+			pool := x509.NewCertPool()
+			pool.AppendCertsFromPEM(pem)
+			tr.TLSClientConfig = &tls.Config{RootCAs: pool}
+		}
+	}
+	return &http.Client{Timeout: 20 * time.Second, Transport: tr}
 }
 
 func serveHTTP(listen string, mux *http.ServeMux) error {
 	srv := &http.Server{Addr: listen, Handler: requireAuth(mux), ReadHeaderTimeout: 5 * time.Second}
+	cert, key := os.Getenv("SDN_TLS_CERT"), os.Getenv("SDN_TLS_KEY")
+	if cert != "" && key != "" {
+		return srv.ListenAndServeTLS(cert, key)
+	}
 	return srv.ListenAndServe()
 }
 
@@ -840,13 +939,13 @@ func (c *Controller) pushAll() int64 {
 			compileMS += cm
 			payloadBytes += int64(len(b))
 			mu.Unlock()
-			url := fmt.Sprintf("http://%s:8091/apply", n.Addr)
+			url := fmt.Sprintf("%s://%s:8091/apply", nodeScheme(), n.Addr)
 			req, _ := http.NewRequest("POST", url, bytes.NewReader(b))
 			req.Header.Set("Content-Type", "application/json")
 			if authToken != "" {
 				req.Header.Set("Authorization", "Bearer "+authToken)
 			}
-			resp, err := (&http.Client{Timeout: 20 * time.Second}).Do(req)
+			resp, err := nodeClient().Do(req)
 			if err == nil {
 				defer resp.Body.Close()
 				json.NewDecoder(resp.Body).Decode(&st)

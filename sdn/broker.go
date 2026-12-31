@@ -146,6 +146,14 @@ func (b *Broker) consume(grantID, session, phase, op, resource, audience string)
 	return g, nil
 }
 
+// grantInTenant reports whether a grant exists and belongs to the tenant.
+func (b *Broker) grantInTenant(grantID, tenant string) bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	g, ok := b.grants[grantID]
+	return ok && g.Tenant == tenant
+}
+
 func (b *Broker) auditLocked(r AuditRecord) {
 	if r.TS == 0 {
 		r.TS = time.Now().UnixMilli()
@@ -299,9 +307,20 @@ func (b *Broker) deliver(session, grantID, snapshotDir, recipient string) (map[s
 
 func (b *Broker) register(mux *http.ServeMux) {
 	mux.HandleFunc("/grants", func(w http.ResponseWriter, r *http.Request) {
+		pr := principalOf(r)
 		if r.Method == "GET" {
 			b.mu.Lock()
-			jsonOut(w, b.grants)
+			if pr.role == "tenant" {
+				out := map[string]*Grant{}
+				for id, g := range b.grants {
+					if g.Tenant == pr.tenant {
+						out[id] = g
+					}
+				}
+				jsonOut(w, out)
+			} else {
+				jsonOut(w, b.grants)
+			}
 			b.mu.Unlock()
 			return
 		}
@@ -309,6 +328,14 @@ func (b *Broker) register(mux *http.ServeMux) {
 		if err := json.NewDecoder(r.Body).Decode(&g); err != nil {
 			http.Error(w, err.Error(), 400)
 			return
+		}
+		if pr.role == "tenant" {
+			// a tenant token only issues grants for its own tenant
+			if g.Tenant != "" && g.Tenant != pr.tenant {
+				http.Error(w, "forbidden: token is for another tenant", http.StatusForbidden)
+				return
+			}
+			g.Tenant = pr.tenant
 		}
 		if g.GrantID == "" {
 			g.GrantID = fmt.Sprintf("gr-%d", time.Now().UnixNano())
@@ -329,8 +356,14 @@ func (b *Broker) register(mux *http.ServeMux) {
 			GrantID string `json:"grant_id"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&req)
+		pr := principalOf(r)
 		b.mu.Lock()
 		if g, ok := b.grants[req.GrantID]; ok {
+			if pr.role == "tenant" && g.Tenant != pr.tenant {
+				b.mu.Unlock()
+				http.Error(w, "forbidden: grant belongs to another tenant", http.StatusForbidden)
+				return
+			}
 			g.RevokedMS = time.Now().UnixMilli()
 			cancelled := false
 			if cancel, ok := b.inflight[req.GrantID]; ok {
@@ -358,6 +391,10 @@ func (b *Broker) register(mux *http.ServeMux) {
 			http.Error(w, err.Error(), 400)
 			return
 		}
+		if pr := principalOf(r); pr.role == "tenant" && !b.grantInTenant(req.GrantID, pr.tenant) {
+			http.Error(w, "forbidden: grant belongs to another tenant", http.StatusForbidden)
+			return
+		}
 		out, err := b.prepare(req.Session, req.GrantID, req.Item)
 		if err != nil {
 			jsonOut(w, map[string]any{"error": err.Error()})
@@ -374,6 +411,10 @@ func (b *Broker) register(mux *http.ServeMux) {
 		}
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			http.Error(w, err.Error(), 400)
+			return
+		}
+		if pr := principalOf(r); pr.role == "tenant" && !b.grantInTenant(req.GrantID, pr.tenant) {
+			http.Error(w, "forbidden: grant belongs to another tenant", http.StatusForbidden)
 			return
 		}
 		out, err := b.deliver(req.Session, req.GrantID, req.SnapshotDir, req.Recipient)

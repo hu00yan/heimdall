@@ -17,8 +17,25 @@ what the earlier harnesses use).
 - Verified (`tests/sdn_v3_hardening.py`): read token can GET status/audit/export/grants but
   cannot create a grant or start a private session (401); wrong and missing tokens get 401.
 
-Still open (not in this pass): TLS on the control API, per-tenant tokens, token rotation, and
-authenticating *who* may issue grants (the orchestrator is trusted).
+## TLS, per-tenant tokens, token rotation (2026-12-31, `tests/sdn_v3_auth.py` 17/17)
+
+- **TLS**: `SDN_TLS_CERT` + `SDN_TLS_KEY` make the agent and controller serve HTTPS
+  (`scripts/sdn_tls.sh` makes a lab CA and a server cert with SANs for 127.0.0.1, egress-a,
+  egress-b, localhost). A plain HTTP request to the TLS port is answered with 400, an HTTPS client
+  with the CA verifies, and a client without the CA is rejected. The controller reaches worker
+  agents over HTTPS with `SDN_TLS_CA` (trusts the CA) whenever its own `SDN_TLS_CERT` is set.
+- **Per-tenant tokens**: `SDN_TENANT_TOKENS="acme=tok1,beta=tok2"`. A tenant token may only call
+  `/grants`, `/grants/revoke`, `/prepare`, `/deliver`; those are scoped to its own tenant: it
+  cannot create a grant for another tenant (403), cannot prepare, deliver or revoke another
+  tenant's grant (403), sees only its own grants in the list, and gets 403 on `/audit`,
+  `/private/start` and every control-plane path.
+- **Rotation**: `SDN_AUTH_TOKEN_PREV`, `SDN_AUTH_READ_TOKEN_PREV`, `SDN_TENANT_TOKENS_PREV` are
+  accepted alongside the current values during a grace window (both tokens work), then dropped:
+  after a restart without `_PREV` the old token is 401 and the new one still works.
+- Verified by `tests/sdn_v3_auth.py`: 17/17; `tests/sdn_v3_hardening.py` 17/17 and the two-node
+  suite 21/21 still pass after the change.
+
+Still open: authenticating *who* may issue grants (the orchestrator is trusted).
 
 ## Audit: hash chain, append-only file, export
 

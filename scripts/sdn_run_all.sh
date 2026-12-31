@@ -18,7 +18,7 @@ sudo rm -f /var/lib/sdn/state.json
 sudo bash scripts/sdn_start.sh agent egress-a
 sleep 0.5
 sudo bash scripts/sdn_start.sh controller "$NODES"
-sleep 1
+for _ in $(seq 1 60); do curl -sf -m 1 http://127.0.0.1:8090/status >/dev/null 2>&1 && break; sleep 0.1; done
 curl -s -m 3 http://127.0.0.1:8090/status; echo
 sudo -E env REPO="$REPO" SDN_BACKEND="${SDN_BACKEND:-nftables}" python3 tests/sdn_test.py
 RC=$?

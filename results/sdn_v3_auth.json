@@ -1,0 +1,154 @@
+{
+  "ts": "2026-12-31T02:59:39Z",
+  "cases": [
+    {
+      "group": "tls",
+      "name": "agent_up_on_https",
+      "expected": true,
+      "observed": {
+        "ok": true,
+        "ms": 412,
+        "last": [
+          200,
+          {
+            "text": "ok\n"
+          }
+        ]
+      },
+      "pass": true,
+      "evidence": "(200, {'text': 'ok\\n'})"
+    },
+    {
+      "group": "tls",
+      "name": "plain_http_refused",
+      "expected": "400 or refused",
+      "observed": 400,
+      "pass": true,
+      "evidence": "{'error': 'Client sent an HTTP request to an HTTPS server.\\n'}"
+    },
+    {
+      "group": "tls",
+      "name": "https_with_ca_verifies",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "tls",
+      "name": "unknown_ca_rejected",
+      "expected": "SSL error",
+      "observed": "URLError",
+      "pass": true,
+      "evidence": "URLError"
+    },
+    {
+      "group": "tokens",
+      "name": "admin_token_full_access",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "tokens",
+      "name": "previous_admin_token_accepted_in_grace",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "tokens",
+      "name": "read_token_cannot_create_grant",
+      "expected": 401,
+      "observed": 401,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "tokens",
+      "name": "tenant_token_creates_own_grant",
+      "expected": "grant with tenant acme",
+      "observed": "acme",
+      "pass": true,
+      "evidence": "{'grant_id': 'gr-1798685980839560843', 'tenant': 'acme', 'session': 's1', 'workload_generation': 0, 'caller': '', 'phase': 'prepare', 'operation': 'fetch_manifest_item', 'resource': 'a.txt', 'audience': '', 'ttl_seconds': 60, 'max_uses': 1, 'max_bytes': 0, 'policy_version': 0, 'used': 0, 'expires_at"
+    },
+    {
+      "group": "tokens",
+      "name": "tenant_token_cannot_create_other_tenant_grant",
+      "expected": 403,
+      "observed": 403,
+      "pass": true,
+      "evidence": "{'error': 'forbidden: token is for another tenant\\n'}"
+    },
+    {
+      "group": "tokens",
+      "name": "tenant_token_cannot_read_audit",
+      "expected": 403,
+      "observed": 403,
+      "pass": true,
+      "evidence": "{'error': 'forbidden\\n'}"
+    },
+    {
+      "group": "tokens",
+      "name": "tenant_token_cannot_start_private_session",
+      "expected": 403,
+      "observed": 403,
+      "pass": true,
+      "evidence": "{'error': 'forbidden\\n'}"
+    },
+    {
+      "group": "tokens",
+      "name": "other_tenant_cannot_prepare_with_grant",
+      "expected": 403,
+      "observed": 403,
+      "pass": true,
+      "evidence": "{'error': 'forbidden: grant belongs to another tenant\\n'}"
+    },
+    {
+      "group": "tokens",
+      "name": "other_tenant_cannot_revoke_grant",
+      "expected": 403,
+      "observed": 403,
+      "pass": true,
+      "evidence": "{'error': 'forbidden: grant belongs to another tenant\\n'}"
+    },
+    {
+      "group": "tokens",
+      "name": "tenant_list_shows_only_own_grants",
+      "expected": "only beta",
+      "observed": [
+        "gr-1798685980856299024"
+      ],
+      "pass": true,
+      "evidence": "{'gr-1798685980856299024': {'grant_id': 'gr-1798685980856299024', 'tenant': 'beta', 'session': 'b1', 'workload_generation': 0, 'caller': '', 'phase': 'prepare', 'operation': 'fetch_manifest_item', 'resource': 'a.txt', 'audience': '', 'ttl_seconds': 60, 'max_uses': 1, 'max_bytes': 0, 'policy_version'"
+    },
+    {
+      "group": "tokens",
+      "name": "tenant_token_prepares_own_item",
+      "expected": "ok",
+      "observed": "ok",
+      "pass": true,
+      "evidence": "{'bytes': 9, 'path': '/var/lib/sdn/sessions/sdn-s2/input/a.txt', 'sha256': 'b7d536e1634ad3ba60e5c4153d9ed82335f0226d0512d114227ef2ee193c2a42'}"
+    },
+    {
+      "group": "rotation",
+      "name": "old_token_refused_after_grace",
+      "expected": 401,
+      "observed": 401,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "group": "rotation",
+      "name": "new_token_still_works",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "evidence": ""
+    }
+  ],
+  "passed": 17,
+  "total": 17
+}
