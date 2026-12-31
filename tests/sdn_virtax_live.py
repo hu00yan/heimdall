@@ -15,7 +15,7 @@ import sys
 import time
 import urllib.request
 
-REPO = os.environ.get("REPO", "/home/boxd/egress/repo/boxd-egress-testbed")
+REPO = os.environ.get("REPO", "/home/boxd/egress/repo/heimdall")
 CTRL = "http://127.0.0.1:8090"
 VM_SSH = ["ssh", "-o", "StrictHostKeyChecking=no", "-o", "BatchMode=yes", "-p", "2222", "boxd@127.0.0.1"]
 VM_PRE = "export PATH=$HOME/.local/bin:$PATH VIRTAX_API=10.0.2.15 VIRTAX_API_KEY=$(cat ~/virtax-one/.virtax-state/api-key); "

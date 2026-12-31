@@ -283,8 +283,8 @@
   },
   "block_internal": true,
   "l7_terminate": true,
-  "l7_cert": "/home/boxd/egress/repo/boxd-egress-testbed/certs/server.pem",
-  "l7_key": "/home/boxd/egress/repo/boxd-egress-testbed/certs/server.key",
+  "l7_cert": "/home/boxd/egress/repo/heimdall/certs/server.pem",
+  "l7_key": "/home/boxd/egress/repo/heimdall/certs/server.key",
   "enforce_binding_expiry": true,
   "recheck_policy": false
 }

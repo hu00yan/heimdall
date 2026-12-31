@@ -12,7 +12,7 @@ import time
 import urllib.error
 import urllib.request
 
-REPO = os.environ.get("REPO", "/home/boxd/egress/repo/boxd-egress-testbed")
+REPO = os.environ.get("REPO", "/home/boxd/egress/repo/heimdall")
 AGENT = "http://127.0.0.1:8091"
 TOKEN = "ops-token-1"
 

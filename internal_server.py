@@ -4,8 +4,8 @@ through an allow-listed domain would try to reach). Uses the lab certificate so 
 client trusting the lab CA can complete the handshake."""
 import http.server, os, ssl
 
-CERT = os.environ.get("INT_CERT", "/home/boxd/egress/repo/boxd-egress-testbed/certs/server.pem")
-KEY = os.environ.get("INT_KEY", "/home/boxd/egress/repo/boxd-egress-testbed/certs/server.key")
+CERT = os.environ.get("INT_CERT", "/home/boxd/egress/repo/heimdall/certs/server.pem")
+KEY = os.environ.get("INT_KEY", "/home/boxd/egress/repo/heimdall/certs/server.key")
 
 
 class H(http.server.BaseHTTPRequestHandler):

@@ -21,7 +21,7 @@ import sys
 import time
 import urllib.request
 
-ROOT = os.environ.get("REPO", "/home/boxd/egress/repo/boxd-egress-testbed")
+ROOT = os.environ.get("REPO", "/home/boxd/egress/repo/heimdall")
 API = "http://127.0.0.1:8080"
 PROBE = f"{ROOT}/tests/probe.py"
 CA = f"{ROOT}/certs/ca.pem"

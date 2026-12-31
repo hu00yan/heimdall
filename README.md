@@ -1,4 +1,4 @@
-# boxd-egress-testbed — an SDN for agent sandboxes
+# heimdall — an SDN for agent sandboxes
 
 **New here? The one-page pitch is [`docs/pitch.md`](docs/pitch.md) and the one-page results are
 [`docs/sdn-v3-result.md`](docs/sdn-v3-result.md).**
@@ -71,7 +71,7 @@ substrates.
 Everything runs on the boxd machine **egress-a** (the second machine, `egress-b`, is needed only
 by the older two-node pieces).
 
-- the repo at `/home/boxd/egress/repo/boxd-egress-testbed`, a checkout of this repo;
+- the repo at `/home/boxd/egress/repo/heimdall`, a checkout of this repo;
 - Go (the builds use `GOTOOLCHAIN=go1.25.0`, which fetches the toolchain on first use), `python3`;
 - `nft` and passwordless `sudo` for the user `boxd` (the node agent, the netns dataplane and the
   private namespaces need root; the sandbox-service test itself runs as `boxd` and only the netns
@@ -85,7 +85,7 @@ by the older two-node pieces).
 ## Run it (on egress-a, as root, a couple of commands)
 
 ```bash
-cd /home/boxd/egress/repo/boxd-egress-testbed
+cd /home/boxd/egress/repo/heimdall
 
 # 1. build the node agent (Go 1.25 toolchain via GOTOOLCHAIN, no cluster needed)
 (cd sdn && GOTOOLCHAIN=go1.25.0 GOFLAGS=-mod=mod go build -o sdnbin .)

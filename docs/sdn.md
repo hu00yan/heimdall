@@ -55,13 +55,13 @@ both nodes) on start, which is also how restart and stale-state recovery work.
 
 ```bash
 # egress-b must keep a boxd exec session open (boxd wipes netns when the session ends)
-boxd machine exec egress-b -- 'sudo bash /home/boxd/egress/repo/boxd-egress-testbed/scripts/sdn_b_session.sh 300'
+boxd machine exec egress-b -- 'sudo bash /home/boxd/egress/repo/heimdall/scripts/sdn_b_session.sh 300'
 
 # egress-a: lab fabric + inet server + agent + controller + full suite
-boxd machine exec egress-a -- 'cd /home/boxd/egress/repo/boxd-egress-testbed && sudo -E env REPO=$PWD bash scripts/sdn_run_all.sh'
+boxd machine exec egress-a -- 'cd /home/boxd/egress/repo/heimdall && sudo -E env REPO=$PWD bash scripts/sdn_run_all.sh'
 
 # scale sweep: 4 tenants x 60 endpoints = 240
-boxd machine exec egress-a -- 'cd /home/boxd/egress/repo/boxd-egress-testbed && sudo -E env REPO=$PWD bash scripts/sdn_scale_all.sh'
+boxd machine exec egress-a -- 'cd /home/boxd/egress/repo/heimdall && sudo -E env REPO=$PWD bash scripts/sdn_scale_all.sh'
 ```
 
 ## Measurements

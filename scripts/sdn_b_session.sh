@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Start the SDN agent on node b and keep the boxd exec session alive (boxd wipes netns when it ends).
 set -uo pipefail
-REPO=${REPO:-/home/boxd/egress/repo/boxd-egress-testbed}
+REPO=${REPO:-/home/boxd/egress/repo/heimdall}
 cd "$REPO"
 sudo pkill -f "sdnbin --mode agent" 2>/dev/null || true
 sleep 0.2

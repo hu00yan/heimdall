@@ -2,7 +2,7 @@
 # Run everything for the SDN suite inside one exec session on egress-a:
 # lab inet namespace + fake internet server, local agent, controller, test.
 set -uo pipefail
-REPO=${REPO:-/home/boxd/egress/repo/boxd-egress-testbed}
+REPO=${REPO:-/home/boxd/egress/repo/heimdall}
 NODES="egress-a=10.46.203.232=10.210,egress-b=10.35.55.243=10.211"
 cd "$REPO"
 

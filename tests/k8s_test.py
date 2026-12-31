@@ -12,7 +12,7 @@ import sys
 import time
 import urllib.request
 
-ROOT = os.environ.get("REPO", "/home/boxd/egress/repo/boxd-egress-testbed")
+ROOT = os.environ.get("REPO", "/home/boxd/egress/repo/heimdall")
 NODES = os.environ.get("EGRESS_NODES", "127.0.0.1:8080,10.35.55.243:8080").split(",")
 RESULTS = f"{ROOT}/results/k8s_egress.json"
 

@@ -7,7 +7,7 @@
 ## 录前准备（提前 5 分钟，不在视频里）
 
 ```bash
-cd /home/boxd/egress/repo/boxd-egress-testbed
+cd /home/boxd/egress/repo/heimdall
 (cd sdn && GOTOOLCHAIN=go1.25.0 GOFLAGS=-mod=mod go build -o sdnbin .)   # 已构建可跳过
 export PATH=$PATH
 python3 -c "import json;print(json.load(open('results/sdn_virtax_sandbox_bench.json'))['rows'])" >/dev/null

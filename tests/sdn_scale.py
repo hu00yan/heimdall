@@ -19,7 +19,7 @@ import time
 import urllib.error
 import urllib.request
 
-REPO = os.environ.get("REPO", "/home/boxd/egress/repo/boxd-egress-testbed")
+REPO = os.environ.get("REPO", "/home/boxd/egress/repo/heimdall")
 CTRL = os.environ.get("SDN_CTRL", "http://127.0.0.1:8090")
 RESULTS = f"{REPO}/results/sdn_scale.json"
 NODES = ["egress-a", "egress-b"]

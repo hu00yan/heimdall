@@ -19,7 +19,7 @@ import time
 import urllib.error
 import urllib.request
 
-REPO = os.environ.get("REPO", "/home/boxd/egress/repo/boxd-egress-testbed")
+REPO = os.environ.get("REPO", "/home/boxd/egress/repo/heimdall")
 CA = os.path.join(REPO, "certs", "sdn-ca.pem")
 STATE = "/var/lib/sdn"
 ADMIN_NEW, ADMIN_OLD = "admin-new-1", "admin-old-1"

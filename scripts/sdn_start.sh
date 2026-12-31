@@ -4,7 +4,7 @@
 #        sdn_start.sh controller <nodes-spec> [state-path]
 #        sdn_start.sh stop-agent | stop-controller
 set -euo pipefail
-REPO=${REPO:-/home/boxd/egress/repo/boxd-egress-testbed}
+REPO=${REPO:-/home/boxd/egress/repo/heimdall}
 BIN="$REPO/sdn/sdnbin"
 MODE=$1
 case "$MODE" in

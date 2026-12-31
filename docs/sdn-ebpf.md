@@ -104,9 +104,9 @@ Reading the numbers:
 
 ```bash
 # egress-b: keep the peer agent's boxd session open
-boxd machine exec egress-b -- 'sudo bash /home/boxd/egress/repo/boxd-egress-testbed/scripts/sdn_b_session.sh 300'
+boxd machine exec egress-b -- 'sudo bash /home/boxd/egress/repo/heimdall/scripts/sdn_b_session.sh 300'
 # egress-a: build the BPF object and the Go binary, then run both backends
-cd /home/boxd/egress/repo/boxd-egress-testbed
+cd /home/boxd/egress/repo/heimdall
 bash scripts/sdn_bpf_build.sh
 (cd sdn && GOFLAGS=-mod=mod go build -o sdnbin .)
 sudo -E env REPO=$PWD bash scripts/sdn_backend_compare.sh

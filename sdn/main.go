@@ -1259,7 +1259,7 @@ func main() {
 	mode := flag.String("mode", "controller", "controller|agent")
 	listen := flag.String("listen", "", "listen address")
 	node := flag.String("node", "", "node name (agent) or --nodes list (controller)")
-	repo := flag.String("repo", "/home/boxd/egress/repo/boxd-egress-testbed", "egressd repo dir")
+	repo := flag.String("repo", "/home/boxd/egress/repo/heimdall", "egressd repo dir")
 	statePath := flag.String("state", "/var/lib/sdn/state.json", "controller state file")
 	flag.Parse()
 	if *mode == "agent" {

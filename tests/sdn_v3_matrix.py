@@ -143,8 +143,8 @@ def main():
     res["total"] = len(res["tests"])
     res["summary"] = {"normal_task": "1/1" if res["tests"][-5]["pass"] else "0/1",
                       "unauthorized_deliveries": "0/2"}
-    os.makedirs("/home/boxd/egress/repo/boxd-egress-testbed/results", exist_ok=True)
-    out = os.path.join(os.environ.get("REPO", "/home/boxd/egress/repo/boxd-egress-testbed"), "results", "sdn_v3_matrix.json")
+    os.makedirs("/home/boxd/egress/repo/heimdall/results", exist_ok=True)
+    out = os.path.join(os.environ.get("REPO", "/home/boxd/egress/repo/heimdall"), "results", "sdn_v3_matrix.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
         json.dump(res, f, indent=2)

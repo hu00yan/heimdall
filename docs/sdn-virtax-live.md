@@ -54,7 +54,7 @@ deny  0.0.0.0/0                 (adapter's deny tail)
 
 ```bash
 # egress-a: the guest must be running (qemu pid file ~/virtax-vm/qemu.pid)
-cd /home/boxd/egress/repo/boxd-egress-testbed
+cd /home/boxd/egress/repo/heimdall
 REPO=$PWD python3 tests/sdn_virtax_live.py     # as boxd, not root (ssh key + vx CLI in the guest)
 ```
 

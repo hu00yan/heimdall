@@ -6,7 +6,7 @@ machine or a recording.
 ## Repo checks (done, re-run any time)
 
 ```bash
-cd ~/src/boxd-egress-testbed            # or the egress-a checkout
+cd ~/src/heimdall            # or the egress-a checkout
 git grep -nIiE '(api[_-]?key=|BEGIN [A-Z ]*PRIVATE KEY|ghp_|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|password=|secret=)' -- . ':(exclude)docs/*.md'
 git log --all -p | grep -nIiE '(ghp_|sk-[A-Za-z0-9]{20,}|BEGIN [A-Z ]*PRIVATE KEY)' | head
 ```

@@ -82,7 +82,7 @@ def main():
 
     res["passed"] = sum(1 for t in res["tests"] if t["pass"])
     res["total"] = len(res["tests"])
-    out = os.path.join(os.environ.get("REPO", "/home/boxd/egress/repo/boxd-egress-testbed"), "results", "sdn_private.json")
+    out = os.path.join(os.environ.get("REPO", "/home/boxd/egress/repo/heimdall"), "results", "sdn_private.json")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w") as f:
         json.dump(res, f, indent=2)

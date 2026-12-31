@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run the same functional suite and scale sweep against both dataplanes and keep both results.
 set -uo pipefail
-REPO=${REPO:-/home/boxd/egress/repo/boxd-egress-testbed}
+REPO=${REPO:-/home/boxd/egress/repo/heimdall}
 cd "$REPO"
 for b in nftables ebpf; do
   sudo -E env REPO="$REPO" SDN_BACKEND="$b" bash scripts/sdn_run_all.sh > "/tmp/sdn_suite_$b.out" 2>&1

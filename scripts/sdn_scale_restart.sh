@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Scale + controller-restart sweep: agent on egress-a, run tests/sdn_scale_restart.py, save results.
 set -uo pipefail
-REPO=${REPO:-/home/boxd/egress/repo/boxd-egress-testbed}
+REPO=${REPO:-/home/boxd/egress/repo/heimdall}
 cd "$REPO"
 sudo pkill -9 -f "sdnbin --mode" 2>/dev/null || true
 sleep 0.3

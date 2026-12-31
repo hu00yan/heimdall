@@ -8,7 +8,7 @@
 # first, and the resolver forwards *.cluster.local back to CoreDNS at 10.43.0.10).
 # usage: k8s_egress_setup.sh [start|stop]
 set -euo pipefail
-REPO=${REPO:-/home/boxd/egress/repo/boxd-egress-testbed}
+REPO=${REPO:-/home/boxd/egress/repo/heimdall}
 ACTION=${1:-start}
 
 stop() {

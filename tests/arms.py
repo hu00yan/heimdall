@@ -9,7 +9,7 @@ Run as root on the sandbox host: python3 tests/arms.py
 """
 import json, os, subprocess, time, urllib.request
 
-ROOT = os.environ.get("REPO", "/home/boxd/egress/repo/boxd-egress-testbed")
+ROOT = os.environ.get("REPO", "/home/boxd/egress/repo/heimdall")
 API = "http://127.0.0.1:8080"
 PROBE = f"{ROOT}/tests/probe.py"
 CA = f"{ROOT}/certs/ca.pem"
