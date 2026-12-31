@@ -1,5 +1,8 @@
 # boxd-egress-testbed — an SDN for agent sandboxes
 
+**New here? The one-page pitch is [`docs/pitch.md`](docs/pitch.md) and the one-page results are
+[`docs/sdn-v3-result.md`](docs/sdn-v3-result.md).**
+
 Network control for a sandbox that runs untrusted agent tools. It exists because a sandbox that
 can reach the internet can also leak what it was given: the job is to let the agent do its work
 while keeping the user's assets from leaving unapproved.
@@ -63,6 +66,22 @@ and no one-time delivery, and an allowed destination is reachable through it. Th
 stops egress; the sandbox service is the component that makes a tenant's policy portable across
 substrates.
 
+## Prerequisites (what the runs below assume)
+
+Everything runs on the boxd machine **egress-a** (the second machine, `egress-b`, is needed only
+by the older two-node pieces).
+
+- the repo at `/home/boxd/egress/repo/boxd-egress-testbed`, a checkout of this repo;
+- Go (the builds use `GOTOOLCHAIN=go1.25.0`, which fetches the toolchain on first use), `python3`;
+- `nft` and passwordless `sudo` for the user `boxd` (the node agent, the netns dataplane and the
+  private namespaces need root; the sandbox-service test itself runs as `boxd` and only the netns
+  adapter calls `sudo -n`);
+- for the **virtax** substrate only: a single-node virtax cluster reachable at
+  `ssh -p 2222 boxd@127.0.0.1` (on egress-a this is a QEMU guest; see
+  `docs/sdn-virtax-live.md`) with a busybox boot disk; its id defaults to
+  `dsk_ec9283fc33833fcd11a2` and can be overridden with `VX_BOOT_DISK`. Without that cluster, the
+  `netns` arm of the sandbox service still runs (`substrate: "netns"`).
+
 ## Run it (on egress-a, as root, a couple of commands)
 
 ```bash
@@ -79,6 +98,11 @@ sudo -E env REPO=$PWD python3 tests/sdn_private_test.py   # 7/7
 sudo -E env REPO=$PWD python3 tests/sdn_v3_matrix.py      # 12/12  (starts its own fake upstream + inbox)
 sudo -E env REPO=$PWD python3 tests/sdn_v3_ops.py         # 11/11  (starts its own agent with a token)
 sudo -E env REPO=$PWD python3 tests/sdn_v3_attack.py      # 19/21 + 2 known gaps
+
+# 4. the sandbox service, both substrates (starts its own controller + sandboxd; as boxd, not root,
+#    because it ssh'es to the virtax guest with boxd's key)
+python3 tests/sdn_virtax_sandbox.py         # 20/20
+python3 tests/sdn_virtax_sandbox_bench.py   # n=5 timings, incl. the bare vx baseline
 ```
 
 Each harness writes `results/<name>.json` and prints its own pass/fail lines; `sdn_v3_ops.py` and
@@ -103,6 +127,8 @@ red/blue adversarial loop) still runs from the same tree: `scripts/run_matrix.sh
 | `tests/sdn_v3_scope.py` | **12/12** | same-tenant different sessions and cross-tenant sessions have no default reach; private-phase cache miss is reported, never fetched; controller restart reloads state, re-pushes, the agent reconfirms, the live private session is untouched |
 | `tests/sdn_v3_credential.py` | **10/10** | capability `fetch_approved_dependency(manifest_item_id)`: short-lived single-use credential injected by the broker, never returned to the sandbox (placeholder only); forwarder/unlisted/mismatch/reuse refused |
 | `scripts/run_matrix.sh` | **23/23** | compat-mode SNI/Host egress matrix re-run at the v3 boundary (2026-12-30) |
+| `tests/sdn_virtax_sandbox.py` | **20/20** | sandbox service across two substrates behind one contract: identical compiled rule list on virtax and netns, allowed up / unlisted down on both, input in place before the task starts, two netns sandboxes at once, clone from a point inherits the input, netns refuses point capture |
+| `tests/sdn_virtax_sandbox_bench.py` | **n=5** | bare `vx machine create` p50 6471 ms; virtax sandbox create p50 7814 ms; point capture 327 ms; clone from point 1967 ms; netns start 200 ms |
 | `sdn/virtax_adapter_test.go` | **5/5** | pure `PolicyDevice → virtax Rule list`: `Egress=False` for empty, explicit deny tail last, first-match semantics, 31 allows + tail fit / 32 overflow, domain policy separate |
 | `tests/sdn_test.py` (two nodes) | **21/21** | earlier SDN functional suite on nftables and eBPF (directory, isolation, VIP, egress, relocation, restart, stale state, link partition) |
 | `scripts/run_matrix.sh` | **23/23** | DNS + SNI/Host binding bypass matrix |

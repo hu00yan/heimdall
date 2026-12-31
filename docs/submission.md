@@ -1,5 +1,15 @@
 # Submission text + 3-minute demo script
 
+## Submission blurb (final, 175 words)
+
+An agent sandbox that can reach the internet can also leak what it was given. boxd-egress-testbed ships two separate answers. First, a boundary: a trusted prepare fetches one manifest item under a grant (digest checked, read-only input); compute runs in a namespace with loopback only, where the host deny is installed before the workload starts; a separate trusted deliver hands an immutable, digest-checked snapshot to the owner under a one-time grant. Revocation, per-tenant tokens, hash-chained audit and an attack suite back it up (red team: three exploits found, then 0/7). Second, a substrate-neutral sandbox service: POST /sandboxes {tenant, owner, task} compiles the tenant's policy into whatever the substrate enforces, behind one Apply(policy)/Start/Observe/Deliver/Stop contract. Two adapters ship - virtax machines and the repo's own netns dataplane - and the same policy compiles to the identical rule list on both. Measured on two boxd machines: 20/20 sandbox cases, 27/27 threat vectors blocked, 23/23 bypass matrix, red team 0/7; clone from a point 1.97 s against a 6.47 s bare machine create. Gaps are stated in the pitch.
+
+## 3-minute demo script
+
+See [`docs/demo-script.md`](docs/demo-script.md) (storyboard + Chinese narration, <= 3:00).
+
+## Longer submission text (earlier draft, for reference)
+
 Repo: https://github.com/hu00yan/boxd-egress-testbed (main, `d6109c6` at time of writing).
 
 ## Submission text (two paragraphs)

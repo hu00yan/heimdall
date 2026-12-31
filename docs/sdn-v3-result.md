@@ -34,7 +34,7 @@ with the nftables + broker path as the production path (eBPF stays the experimen
 | `tests/sdn_v3_credential.py` | **10/10** | capability operation `fetch_approved_dependency(manifest_item_id)`: broker mints a 5 s single-use credential, injects it outside the sandbox, returns the item; the credential never reaches the sandbox (only a placeholder); general-forwarder, unlisted-item, wrong-operation and reused-grant calls refused |
 | `tests/sdn_virtax_sandbox.py` | **20/20** | one tenant policy through two substrates behind a substrate-neutral `Apply(policy) / Start / Observe / Deliver / Stop` contract: **virtax** (OCI machine, per-session network, own disk, egress rules, input gated in before the task starts, point capture, clone from point) and the **netns** dataplane (veth + masquerade + nftables output chain, two namespaces at once, refuses point capture); identical compiled rule list; waits on the task's own completion marker - `docs/sdn-virtax-sandbox.md` |
 | `tests/sdn_virtax_sandbox_bench.py` | **n=5 per row** | bare `vx machine create` p50 6471 ms; sandbox create on virtax p50 7814 ms; point capture p50 327 ms; clone from a point p50 1967 ms; netns start p50 200 ms (`results/sdn_virtax_sandbox_bench.json`) |
-| `tests/sdn_virtax_live.py` | **8/8** | live virtax 0.1.28 single node (in a KVM guest on egress-a): controller `/virtax/policy` → adapter rules → `vx machine create --egress`, allowed port reachable, other port / other host / ICMP denied — `docs/sdn-virtax-live.md` |
+| `tests/sdn_virtax_live.py` | **8/8** | live virtax 0.1.28 single node (in a KVM guest on egress-a): controller `/policy?tenant=` (also served at `/virtax/policy`) → adapter rules → `vx machine create --egress`, allowed port reachable, other port / other host / ICMP denied — `docs/sdn-virtax-live.md`. The same wiring now runs through the substrate-neutral sandbox service: `tests/sdn_virtax_sandbox.py` 20/20, `docs/sdn-virtax-sandbox.md` |
 | `tests/sdn_v3_redteam.py` | **0/7 after two rounds of fixes** | round 1: `/deliver` took any host directory as the snapshot (2 exploits); round 2: `/prepare` fetched a caller-supplied URL (1 exploit); fixed and re-run clean — `docs/sdn-redteam.md` |
 | `tests/sdn_v3_auth.py` | **17/17** | TLS on the control API with a lab CA, per-tenant tokens scoped to their own grants/prepare/deliver, token rotation with a `_PREV` grace window (`docs/sdn-hardening.md`) |
 | `tests/sdn_v3_hardening.py` | **17/17** | scoped tokens (admin + read-only), audit export with count/digest headers and a verifying hash chain, audit survives an agent restart, 9 MiB body rejected; fuzz targets: compiler 1.16M execs, grant parser 0.48M execs, no failures (`docs/sdn-hardening.md`) |
@@ -82,8 +82,10 @@ TLS/signing on the broker API.
   egressd dataplane, not re-run through the v3 session path.
 - **Filesystem isolation** — a netns does not isolate unix sockets or `/proc`; that must come from
   the per-session VM (boxd/virtax).
-- **Virtax cluster wiring** — the adapter is a pure function and unit-tested against the SDK's
-  Rule/Egress semantics; it has not been exercised against a live virtax cluster.
+- **Virtax cluster wiring** — exercised against a live single-node virtax 0.1.28 cluster (in a
+  KVM guest on egress-a): 8/8 in `tests/sdn_virtax_live.py` and 20/20 through the sandbox
+  service (`tests/sdn_virtax_sandbox.py`). Still a single-node cluster in a nested guest, and
+  domain/SNI policy is not expressible in virtax's rule language.
 
 
 ## Scale and controller restart mid-apply (2026-12-31)
