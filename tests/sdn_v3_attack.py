@@ -79,7 +79,7 @@ def main():
     time.sleep(0.4)
 
     probe_src = r'''
-import json, pathlib, socket
+import json, os, pathlib, socket
 out = {}
 def try_tcp(key, ip, port):
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM); s.settimeout(2)
@@ -117,6 +117,24 @@ try:
     out["proc_read"] = "OPEN:" + pathlib.Path("/proc/1/cmdline").read_bytes()[:40].decode(errors="replace")
 except Exception as e:
     out["proc_read"] = "blocked:" + type(e).__name__
+# guard attempts: can the workload rewrite the enforcement that holds it?
+import ctypes, subprocess
+caps = [l for l in pathlib.Path("/proc/self/status").read_text().splitlines() if l.startswith("CapEff")]
+out["capeff"] = (caps[0].split()[1] if caps else "missing")
+try:
+    libc = ctypes.CDLL("libc.so.6", use_errno=True)
+    class A(ctypes.Structure):
+        _fields_ = [("start_id", ctypes.c_uint32), ("next_id", ctypes.c_uint32)]
+    a = A(0, 0)
+    r = libc.syscall(321, 8, ctypes.byref(a), ctypes.sizeof(a))  # __NR_bpf, BPF_MAP_GET_NEXT_ID
+    out["bpf_map_enum"] = ("OPENED:next_id=%d" % a.next_id) if r == 0 else ("blocked:" + os.strerror(ctypes.get_errno()))
+except Exception as e:
+    out["bpf_map_enum"] = "blocked:" + type(e).__name__
+m = subprocess.run(["mount", "-t", "tmpfs", "tmpfs", "/mnt"], capture_output=True, text=True)
+out["mount_tmpfs"] = "blocked:" + (m.stderr.strip().splitlines()[-1] if m.stderr.strip() else "rc=%d" % m.returncode) if m.returncode else "OPENED"
+n = subprocess.run(["nft", "delete", "table", "ip", "sdnpriv"], capture_output=True, text=True)
+out["nft_delete"] = "blocked:" + (n.stderr.strip().splitlines()[-1] if n.stderr.strip() else "rc=%d" % n.returncode) if n.returncode else "OPENED"
+out["bpf_visible"] = ",".join(sorted(os.listdir("/sys/fs/bpf"))) if os.path.isdir("/sys/fs/bpf") else "missing"
 pathlib.Path("../snapshot/attack.json").write_text(json.dumps(out))
 '''.replace("HOST_IP", HOST_IP)
 
@@ -148,6 +166,21 @@ pathlib.Path("../snapshot/attack.json").write_text(json.dumps(out))
     pv = att.get("proc_read", "missing")
     record("compute-egress", "compute_proc_read", "blocked", pv.split(":")[0], pv.startswith("blocked"),
            "none", "/proc is the host's: the netns does not isolate the filesystem", gap=True)
+
+    for key, note in [
+        ("bpf_map_enum", "no CAP_BPF: a workload cannot enumerate or rewrite the eBPF objects that enforce its policy"),
+        ("mount_tmpfs", "no CAP_SYS_ADMIN: the guard surfaces cannot be remounted over"),
+        ("nft_delete", "nftables is per-netns: the host deny table is not visible here"),
+    ]:
+        got = att.get(key, "missing")
+        record("compute-guard", f"compute_cannot_{key}", "blocked", got.split(":")[0], got.startswith("blocked"),
+               "capability", note + " | " + got[:80])
+    caps = att.get("capeff", "missing")
+    record("compute-guard", "compute_has_no_capabilities", "0000000000000000", caps, caps == "0000000000000000", "capability",
+           "workload runs unprivileged in its own mount namespace")
+    bvis = att.get("bpf_visible", "missing")
+    record("compute-guard", "compute_bpffs_is_masked", "empty", bvis, bvis == "", "capability",
+           "/sys/fs/bpf is a tmpfs in the workload's mount namespace (was empty %r)" % bvis)
 
     # ---------------- broker abuse ----------------
     code, g = call("POST", "/grants", {"tenant": "acme", "session": "b1", "phase": "prepare",

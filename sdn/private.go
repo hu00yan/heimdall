@@ -4,11 +4,33 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
 	"os/exec"
 	"strings"
 	"sync"
 	"time"
 )
+
+// The compute workload runs unprivileged, in its own mount namespace, with the
+// kernel surfaces that could rewrite the enforcement masked. A network
+// namespace is not a privilege boundary: without this the workload keeps the
+// capabilities that can enumerate and modify global BPF objects, and can mount
+// over the guard (the rule ginit applies in a guest: protect the enforcement
+// objects before the workload exists).
+const sandboxUID, sandboxGID = 65534, 65534
+
+const guardMask = `mount --make-rprivate / 2>/dev/null; ` +
+	`mkdir -p /sys/fs/bpf /sys/kernel/debug 2>/dev/null; ` +
+	`mount -t tmpfs -o size=4k tmpfs /sys/fs/bpf 2>/dev/null; ` +
+	`mount -t tmpfs -o size=4k tmpfs /sys/kernel/debug 2>/dev/null; ` +
+	`exec setpriv --reuid 65534 --regid 65534 --clear-groups --inh-caps=-all --bounding-set=-all --no-new-privs -- "$@"`
+
+// sandboxExec wraps a workload argv so it starts in the sandbox namespace,
+// under its own mount namespace, with the guard masked and no capabilities.
+func sandboxExec(ns string, argv []string) []string {
+	out := []string{"netns", "exec", ns, "unshare", "-m", "sh", "-c", guardMask, "sh"}
+	return append(out, argv...)
+}
 
 // Private session mode (docs/sdn-v3-plan.md §4): a compute-phase sandbox that has
 // no external interface at all, with the host deny installed before the workload
@@ -113,8 +135,10 @@ func (p *privateMgr) start(session string, argv []string) (*privateSession, erro
 	// 3. start the workload inside the namespace, from its own work directory
 	sessDir := sdnStateDir + "/sessions/" + sanitize(session)
 	runCmd("mkdir", "-p", sessDir+"/work", sessDir+"/snapshot")
-	args := append([]string{"netns", "exec", ns}, argv...)
-	cmd := exec.Command("ip", args...)
+	for _, d := range []string{sessDir + "/work", sessDir + "/snapshot"} {
+		_ = os.Chown(d, sandboxUID, sandboxGID)
+	}
+	cmd := exec.Command("ip", sandboxExec(ns, argv)...)
 	cmd.Dir = sessDir + "/work"
 	if err := cmd.Start(); err != nil {
 		delete(p.sessions, session)
