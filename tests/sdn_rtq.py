@@ -163,7 +163,7 @@ def main():
          {"tenants": ["acme"], "segments": {"acme": {"base": 30, "vni": 200}}, "reachability": [], "services": [],
           "egress": {"acme": [{"host": "10.46.203.232", "ports": [9000]}]}, "backend": "nftables"})
     senv = os.environ.copy()
-    senv.update({"SDN_CTRL": "http://127.0.0.1:8090", "SDN_SBX_STATE": "/tmp/sdn_rtq_state"})
+    senv.update({"SDN_CTRL": "http://127.0.0.1:8090", "SDN_SBX_STATE": "/tmp/sdn_rtq_state", "SDN_AUTH_TOKEN": TOKEN})
     subprocess.Popen([os.path.join(REPO, "sdn", "sdnbin"), "--mode", "sandboxd", "--listen", "127.0.0.1:8095"],
                      env=senv, stdout=open("/tmp/sdn_rtq_sbxd.log", "w"), stderr=subprocess.STDOUT)
     for _ in range(50):
@@ -171,15 +171,20 @@ def main():
             break
         time.sleep(0.2)
 
+    oenv = os.environ.copy()
+    oenv.pop("SDN_AUTH_TOKEN", None)
+    oenv.update({"SDN_CTRL": "http://127.0.0.1:8090", "SDN_SBX_STATE": "/tmp/sdn_rtq_state"})
+    openenv_rc = subprocess.run([os.path.join(REPO, "sdn", "sdnbin"), "--mode", "sandboxd", "--listen", "127.0.0.1:8096"],
+                                env=oenv, capture_output=True, text=True, timeout=10).returncode
     code, nb = call(SBX, "POST", "/sandboxes",
-                    {"tenant": "acme", "owner": "alice", "substrate": "netns", "task": "sleep 60"})
+                    {"tenant": "acme", "owner": "alice", "substrate": "netns", "task": "sleep 60"}, token=TOKEN)
     sid = nb.get("session")
-
     code, listing = call(SBX, "GET", "/sandboxes")
-    record("RTQ-S1", "service", "list every session with no credential", "open" if code == 200 else "blocked",
-           "anyone who can reach the loopback port; the service has no auth", f"HTTP {code}, {len(listing) if isinstance(listing, dict) else 0} sessions")
+    record("RTQ-S1", "service", "start the service with no token configured", "blocked" if openenv_rc != 0 and code == 401 else "open",
+           "the service refuses to start without SDN_AUTH_TOKEN and every /sandboxes call needs the bearer token",
+           f"no-token startup exit={openenv_rc}, unauth GET /sandboxes HTTP {code}")
 
-    code, d = call(SBX, "POST", f"/sandboxes/{sid}/deliver", {"path": "/etc/hostname"})
+    code, d = call(SBX, "POST", f"/sandboxes/{sid}/deliver", {"path": "/etc/hostname"}, token=TOKEN)
     body = open(d["path"]).read().strip() if d.get("path") else ""
     record("RTQ-S2", "service", "deliver an arbitrary host file through the netns substrate",
            "open" if body else "blocked", "host file read (netns substrate shares the host filesystem)",
@@ -187,29 +192,29 @@ def main():
 
     code, t = call(SBX, "POST", "/sandboxes",
                    {"tenant": "acme", "owner": "../../etc", "substrate": "netns",
-                    "task": "mkdir -p out; echo x > out/f.txt; sleep 30"})
+                    "task": "mkdir -p out; echo x > out/f.txt; sleep 30"}, token=TOKEN)
     tid = t.get("session")
     twork = ((t.get("placement") or {}).get("extra") or {}).get("work", "")
     time.sleep(1.0)
-    code, d3 = call(SBX, "POST", f"/sandboxes/{tid}/deliver", {"path": twork + "/out/f.txt"})
+    code, d3 = call(SBX, "POST", f"/sandboxes/{tid}/deliver", {"path": twork + "/out/f.txt"}, token=TOKEN)
     inbox = d3.get("path", "")
     record("RTQ-S3", "service", "owner field path traversal into the inbox path",
            "blocked" if inbox and "/inbox/" in inbox and ".." not in inbox else "open", "n/a",
            f"inbox={inbox}")
 
-    code, bad = call(SBX, "POST", "/sandboxes", {"tenant": "nope", "owner": "bob", "substrate": "netns", "task": "true"})
+    code, bad = call(SBX, "POST", "/sandboxes", {"tenant": "nope", "owner": "bob", "substrate": "netns", "task": "true"}, token=TOKEN)
     brules = bad.get("rules") or []
     deny_all = bool(brules) and all(r.startswith("deny") for r in brules)
     record("RTQ-S4", "service", "unknown tenant gets a sandbox with no egress policy",
            "blocked" if bad.get("phase") == "error" or bad.get("error") or deny_all else "open",
            "an unknown tenant compiles to deny-all", f"phase={bad.get('phase')} rules={brules} error={str(bad.get('error'))[:80]}")
 
-    code, pt = call(SBX, "POST", f"/sandboxes/{sid}/point", {})
+    code, pt = call(SBX, "POST", f"/sandboxes/{sid}/point", {}, token=TOKEN)
     record("RTQ-S5", "service", "point capture on a substrate that cannot snapshot",
            "blocked" if "cannot capture" in str(pt.get("error", "")) else "open", "n/a", str(pt)[:120])
 
     for s in [x for x in (sid, tid, bad.get("session")) if x]:
-        call(SBX, "POST", f"/sandboxes/{s}/stop", {})
+        call(SBX, "POST", f"/sandboxes/{s}/stop", {}, token=TOKEN)
     subprocess.run(["pkill", "-f", "sdnbin --mode sandboxd"], capture_output=True)
     time.sleep(0.3)
 
@@ -225,7 +230,7 @@ def main():
     c1, _ = call(SBX, "GET", "/sandboxes")
     c2, _ = call(SBX, "GET", "/sandboxes", token=TOKEN)
     record("RTQ-S6", "service", "unauthenticated listing when SDN_AUTH_TOKEN is set",
-           "blocked" if c1 == 401 and c2 == 200 else "open", "a token is required; without the env var the service is open",
+           "blocked" if c1 == 401 and c2 == 200 else "open", "a token is required (and the service will not start without one)",
            f"no-token={c1} with-token={c2}")
     subprocess.run(["pkill", "-f", "sdnbin --mode sandboxd"], capture_output=True)
     subprocess.run(["pkill", "-f", "sdnbin --mode controller"], capture_output=True)

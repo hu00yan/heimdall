@@ -24,13 +24,15 @@ REPO = os.environ.get("REPO", "/home/boxd/egress/repo/heimdall")
 CTRL = "http://127.0.0.1:8090"
 SBX = "http://127.0.0.1:8095"
 TENANT = "acme"
+TOKEN = os.environ.get("SDN_SBX_TOKEN", "sbx-test-token")
 ALLOWED = "10.46.203.232"
 
 
 def http(base, method, path, body=None, timeout=120):
     req = urllib.request.Request(base + path, method=method,
                                  data=json.dumps(body).encode() if body is not None else None,
-                                 headers={"Content-Type": "application/json"} if body is not None else {})
+                                 headers={"Content-Type": "application/json", "Authorization": "Bearer " + TOKEN} if body is not None
+                                 else {"Authorization": "Bearer " + TOKEN})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, json.loads(r.read().decode(errors="replace"))
@@ -102,7 +104,7 @@ def main():
     http(CTRL, "PUT", "/intent", intent)
 
     env = os.environ.copy()
-    env.update({"SDN_CTRL": CTRL, "SDN_SBX_STATE": "/tmp/sdn_dom_state",
+    env.update({"SDN_CTRL": CTRL, "SDN_SBX_STATE": "/tmp/sdn_dom_state", "SDN_AUTH_TOKEN": TOKEN,
                 "SDN_EGRESSD_BIN": os.environ.get("SDN_EGRESSD_BIN", os.path.join(REPO, "egressd")),
                 "SDN_SBX_ZONE": json.dumps({"allowed.lab.test": [ALLOWED], "deny.lab.test": [ALLOWED]})})
     sbx = subprocess.Popen([os.path.join(REPO, "sdn", "sdnbin"), "--mode", "sandboxd", "--listen", "127.0.0.1:8095"],

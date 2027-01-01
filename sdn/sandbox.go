@@ -329,6 +329,9 @@ func (s *SandboxService) register(mux *http.ServeMux) {
 }
 
 func runSandbox(listen, ctrlURL string) {
+	if authToken == "" && os.Getenv("SDN_SBX_OPEN") != "1" {
+		log.Fatal("sandboxd: SDN_AUTH_TOKEN is required (bearer token for every /sandboxes call); set SDN_SBX_OPEN=1 to run unauthenticated on loopback")
+	}
 	stateDir := getenv("SDN_SBX_STATE", filepath.Join(homeDir(), ".sdn-sandbox"))
 	reg := newSubstrateRegistry()
 	reg.add(&virtaxSubstrate{vmSSH: getenv("SDN_VM_SSH", "boxd@127.0.0.1"), vmPort: getenv("SDN_VM_PORT", "2222"),

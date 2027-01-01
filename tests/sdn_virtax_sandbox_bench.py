@@ -57,7 +57,7 @@ def main():
            {"tenants": [T.TENANT], "segments": {T.TENANT: {"base": 30, "vni": 200}}, "reachability": [], "services": [],
             "egress": {T.TENANT: [{"host": T.ALLOWED, "ports": [9000]}]}, "backend": "nftables"})
     env = os.environ.copy()
-    env.update({"SDN_CTRL": T.CTRL, "SDN_SBX_STATE": "/tmp/sdn_bench_state", "SDN_VX_BOOT_DISK": BOOT})
+    env.update({"SDN_CTRL": T.CTRL, "SDN_SBX_STATE": "/tmp/sdn_bench_state", "SDN_VX_BOOT_DISK": BOOT, "SDN_AUTH_TOKEN": T.TOKEN})
     sbx = subprocess.Popen([os.path.join(T.REPO, "sdn", "sdnbin"), "--mode", "sandboxd", "--listen", "127.0.0.1:8095"],
                            env=env, stdout=open("/tmp/sdn_bench_sbxd.log", "w"), stderr=subprocess.STDOUT)
     T.wait_http(T.SBX, "/health")
