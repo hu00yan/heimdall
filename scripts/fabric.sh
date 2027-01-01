@@ -77,7 +77,7 @@ table ip egressd {
     type nat hook prerouting priority dstnat; policy accept;
     iifname "br-lab" meta l4proto udp udp dport 53 redirect to :5353
     iifname "br-lab" meta l4proto tcp tcp dport 53 redirect to :5353
-    iifname "br-lab" meta l4proto tcp tcp dport { 80, 443 } redirect to :15000
+    iifname "br-lab" meta l4proto tcp redirect to :15000
   }
   chain fwdfilter {
     type filter hook forward priority filter; policy accept;

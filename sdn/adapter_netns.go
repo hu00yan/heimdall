@@ -147,9 +147,10 @@ func (n *netnsSubstrate) Start(spec SandboxSpec, pol AppliedPolicy) (Placement, 
 		return Placement{}, fmt.Errorf("netns: no default route to masquerade behind")
 	}
 	pl := Placement{Substrate: "netns", Ref: ns,
-		Extra: map[string]string{"netns": ns, "ip": ip, "subnet": subnet, "uplink": link, "veth": hostEnd, "nat": natTable}}
+		Extra: map[string]string{"netns": ns, "ip": ip, "gw": gw, "subnet": subnet, "uplink": link, "veth": hostEnd, "nat": natTable}}
 
 	teardown := func() {
+		n.stopL7(pl)
 		_, _ = sudo("nft", "delete", "table", "ip", natTable)
 		_, _ = sudo("ip", "netns", "del", ns)
 		_, _ = sudo("ip", "link", "del", hostEnd)
@@ -176,20 +177,30 @@ func (n *netnsSubstrate) Start(spec SandboxSpec, pol AppliedPolicy) (Placement, 
 		}
 	}
 
-	// the compiled policy goes in before the workload exists
-	cmd := exec.Command("sudo", "-n", "ip", "netns", "exec", ns, "nft", "-f", "-")
-	cmd.Stdin = strings.NewReader(script)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		teardown()
-		return pl, fmt.Errorf("netns nft apply: %v: %s", err, strings.TrimSpace(string(out)))
-	}
-
 	work := filepath.Join(n.stateDir, "netns", sanitize(spec.Session)+"-"+tag[:4])
 	if err := os.MkdirAll(work, 0o755); err != nil {
 		teardown()
 		return pl, err
 	}
 	pl.Extra["work"] = work
+
+	// the compiled policy goes in before the workload exists. Without domain
+	// allows that is the nftables output chain; with them the sandbox sits
+	// behind its own egressd (Host/SNI + DNS binding, and the L4 port rule)
+	// and the host redirects its TCP there, dropping anything else.
+	if len(spec.Policy.Domains) > 0 {
+		if _, err := n.startL7(spec, &pl, tag, hostEnd, subnet, ip, link, work); err != nil {
+			teardown()
+			return pl, err
+		}
+	} else {
+		cmd := exec.Command("sudo", "-n", "ip", "netns", "exec", ns, "nft", "-f", "-")
+		cmd.Stdin = strings.NewReader(script)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			teardown()
+			return pl, fmt.Errorf("netns nft apply: %v: %s", err, strings.TrimSpace(string(out)))
+		}
+	}
 
 	// prepare: the prepared input is copied into the session dir, read-only,
 	// and its path is exported to the task (this substrate shares the host fs)
@@ -266,6 +277,7 @@ func (n *netnsSubstrate) Deliver(p Placement, path string) ([]byte, error) {
 }
 
 func (n *netnsSubstrate) Stop(p Placement) error {
+	n.stopL7(p)
 	ns := p.Extra["netns"]
 	if pid, err := strconv.Atoi(p.Extra["pid"]); err == nil && pid > 0 {
 		_ = syscall.Kill(-pid, syscall.SIGKILL)

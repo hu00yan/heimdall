@@ -90,6 +90,37 @@ func (s *State) handleConn(c net.Conn) {
 		return
 	}
 
+	// Classify the flow: a TLS handshake record (0x16) is parsed for SNI; any
+	// other flow on a non-HTTP port is decided at L4 against the DNS binding
+	// and the allowlisted port, so an allowlist entry for e.g. 6379 works and
+	// its refusal is recorded like any other.
+	first, ferr := br.Peek(1)
+	if ferr != nil {
+		base.Verdict = "deny"
+		base.Reason = "no_data"
+		s.logDecision(base)
+		return
+	}
+	if dstPort != 443 && first[0] != 0x16 {
+		base.Proto = "l4"
+		allow, reason, host := s.decideL4(client, dstIP, dstPort)
+		base.SNI = host
+		if !allow {
+			base.Verdict = "deny"
+			base.Reason = reason
+			s.logDecision(base)
+			return
+		}
+		if s.config().BlockInternal && isInternalIP(dstIP) {
+			base.Verdict = "deny"
+			base.Reason = "internal_destination"
+			s.logDecision(base)
+			return
+		}
+		s.pipe(c, br, tc, base, dstIP, dstPort, host, reason)
+		return
+	}
+
 	// TLS path: peek enough bytes for a ClientHello.
 	base.Proto = "tls"
 	var hello helloResult
@@ -174,17 +205,26 @@ func (s *State) decideAndForward(c net.Conn, br *bufio.Reader, tc *net.TCPConn, 
 		s.forwardL7(c, br, tc, base, host, dstIP, dstPort)
 		return
 	}
-	up, err := net.DialTimeout("tcp", net.JoinHostPort(dstIP, strconv.Itoa(dstPort)), 5*time.Second)
-	if err != nil {
-		deny("upstream_dial_failed")
-		return
-	}
-	defer up.Close()
 	base.Verdict = "allow"
 	base.Reason = "dns+host_binding"
 	if cfg.SNIOnly {
 		base.Reason = "sni_only"
 	}
+	s.pipe(c, br, tc, base, dstIP, dstPort, host, base.Reason)
+}
+
+// pipe dials the destination, records the allow decision and relays both ways.
+func (s *State) pipe(c net.Conn, br *bufio.Reader, tc *net.TCPConn, base Decision, dstIP string, dstPort int, host, reason string) {
+	up, err := net.DialTimeout("tcp", net.JoinHostPort(dstIP, strconv.Itoa(dstPort)), 5*time.Second)
+	if err != nil {
+		base.Verdict = "deny"
+		base.Reason = "upstream_dial_failed"
+		s.logDecision(base)
+		return
+	}
+	defer up.Close()
+	base.Verdict = "allow"
+	base.Reason = reason
 	s.logDecision(base)
 	s.watchConn(c, up, base.Sandbox, host, dstIP, dstPort)
 	done := make(chan struct{}, 2)

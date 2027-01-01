@@ -489,7 +489,11 @@ func (a *Agent) buildNft(ns NodeState) string {
 		_ = tenant
 		b.WriteString(fmt.Sprintf("    iifname \"br-sdn\" ip saddr %s meta l4proto udp udp dport 53 redirect to :5353\n", subnet))
 		b.WriteString(fmt.Sprintf("    iifname \"br-sdn\" ip saddr %s meta l4proto tcp tcp dport 53 redirect to :5353\n", subnet))
-		b.WriteString(fmt.Sprintf("    iifname \"br-sdn\" ip saddr %s%s meta l4proto tcp tcp dport { 80, 443 } redirect to :15000\n", subnet, notIntra))
+		// every TCP flow outside the overlay goes to egressd: 80/443 are
+		// inspected (Host / SNI + DNS binding), any other port is decided at L4
+		// against the DNS binding and the allowlisted port, with a recorded
+		// reason either way
+		b.WriteString(fmt.Sprintf("    iifname \"br-sdn\" ip saddr %s%s meta l4proto tcp redirect to :15000\n", subnet, notIntra))
 	}
 	if ns.Backend != "ebpf" {
 		b.WriteString("  }\n  chain fwdfilter {\n    type filter hook forward priority filter; policy accept;\n")

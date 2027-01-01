@@ -164,13 +164,78 @@ func (s *State) rulesFor(client string) []AllowRule {
 	return c.Policy.Default
 }
 
-func (s *State) hostAllowedForAnyPort(client, host string) bool {
-	for _, r := range s.rulesFor(client) {
-		if ruleMatchesHost(r.Host, host) {
+// ruleAllowsPort: an empty port list means every port; otherwise the port must
+// be listed.
+func ruleAllowsPort(r AllowRule, port int) bool {
+	if len(r.Ports) == 0 {
+		return true
+	}
+	for _, p := range r.Ports {
+		if p == port {
 			return true
 		}
 	}
 	return false
+}
+
+// hostAllowedForAnyPort: the host is allowlisted AND at least one usable port is
+// named (so DNS does not hand out a name no rule can ever use).
+func (s *State) hostAllowedForAnyPort(client, host string) bool {
+	for _, r := range s.rulesFor(client) {
+		if !ruleMatchesHost(r.Host, host) {
+			continue
+		}
+		if len(r.Ports) == 0 {
+			return true
+		}
+		for _, p := range r.Ports {
+			if p >= 1 && p <= 65535 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// hostsBoundTo returns the hostnames this client has resolved to dstIP and whose
+// DNS binding is still live.
+func (s *State) hostsBoundTo(client, ip string) []string {
+	s.bindMu.Lock()
+	defer s.bindMu.Unlock()
+	now := time.Now()
+	prefix := client + "|"
+	var out []string
+	for k, exp := range s.bindings {
+		if !exp.After(now) || !strings.HasPrefix(k, prefix) {
+			continue
+		}
+		parts := strings.Split(k, "|")
+		if len(parts) == 3 && parts[2] == ip {
+			out = append(out, parts[1])
+		}
+	}
+	return out
+}
+
+// decideL4 is the decision for a flow to a port that carries no HTTP/TLS that
+// could be inspected: it may only go to an address this client resolved from an
+// allowlisted name, on a port that name is allowlisted for.
+func (s *State) decideL4(client, dstIP string, dstPort int) (bool, string, string) {
+	hosts := s.hostsBoundTo(client, dstIP)
+	if len(hosts) == 0 {
+		return false, "no_dns_binding", ""
+	}
+	for _, h := range hosts {
+		if allowed, _ := s.checkPolicy(client, h, dstPort); allowed {
+			return true, "dns+port_binding", h
+		}
+	}
+	for _, h := range hosts {
+		if s.hostAllowedForAnyPort(client, h) {
+			return false, "port_not_allowlisted", h
+		}
+	}
+	return false, "host_or_port_not_allowlisted", hosts[0]
 }
 
 func (s *State) checkPolicy(client, host string, port int) (bool, string) {
@@ -181,14 +246,7 @@ func (s *State) checkPolicy(client, host string, port int) (bool, string) {
 		if !ruleMatchesHost(r.Host, host) {
 			continue
 		}
-		okPort := false
-		for _, p := range r.Ports {
-			if p == port {
-				okPort = true
-				break
-			}
-		}
-		if okPort {
+		if ruleAllowsPort(r, port) {
 			return true, "allowed"
 		}
 	}
