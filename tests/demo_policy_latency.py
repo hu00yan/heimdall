@@ -53,7 +53,7 @@ def main():
                              "--node", "egress-a=10.46.203.232=10.210", "--state", "/tmp/sdn_demo_ctrl_state.json"],
                             env=env, stdout=open("/tmp/sdn_demo_ctrl.log", "w"), stderr=subprocess.STDOUT)
     agent = subprocess.Popen([os.path.join(REPO, "sdn", "sdnbin"), "--mode", "agent", "--node", "egress-a",
-                              "--listen", "127.0.0.1:8091", "--repo", REPO],
+                              "--listen", "0.0.0.0:8091", "--repo", REPO],
                              env=env, stdout=open("/tmp/sdn_demo_agent.log", "w"), stderr=subprocess.STDOUT)
     if not (wait_ok(CTRL, "/status") and wait_ok(AGENT, "/status")):
         print("controller/agent did not come up")
@@ -89,6 +89,9 @@ def main():
           "(min %.1f, max %.1f); agent last_apply_ms %s, rule_lines %s"
           % (res["endpoints"], res["toggles"], res["put_ms"]["p50"], res["put_ms"]["p99"],
              res["put_ms"]["min"], res["put_ms"]["max"], res["agent_last_apply_ms"], res["rule_lines"]))
+    for t in TENANTS:
+        for k in range(PER):
+            http(CTRL, "DELETE", "/identity?id=%s:ep-%d" % (t, k))
     ctrl.terminate()
     agent.terminate()
     return 0
