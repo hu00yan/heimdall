@@ -135,6 +135,8 @@ func (p *privateMgr) start(session string, argv []string) (*privateSession, erro
 	// 3. start the workload inside the namespace, from its own work directory
 	sessDir := sdnStateDir + "/sessions/" + sanitize(session)
 	runCmd("mkdir", "-p", sessDir+"/work", sessDir+"/snapshot")
+	// session names must not be listable from inside a sandbox (RTQ-C3)
+	_ = os.Chmod(sdnStateDir+"/sessions", 0o700)
 	for _, d := range []string{sessDir + "/work", sessDir + "/snapshot"} {
 		_ = os.Chown(d, sandboxUID, sandboxGID)
 	}

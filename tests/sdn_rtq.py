@@ -208,6 +208,23 @@ def main():
     for s in [x for x in (sid, tid, bad.get("session")) if x]:
         call(SBX, "POST", f"/sandboxes/{s}/stop", {})
     subprocess.run(["pkill", "-f", "sdnbin --mode sandboxd"], capture_output=True)
+    time.sleep(0.3)
+
+    # with SDN_AUTH_TOKEN set the service refuses unauthenticated callers
+    aenv = senv.copy()
+    aenv["SDN_AUTH_TOKEN"] = TOKEN
+    subprocess.Popen([os.path.join(REPO, "sdn", "sdnbin"), "--mode", "sandboxd", "--listen", "127.0.0.1:8095"],
+                     env=aenv, stdout=open("/tmp/sdn_rtq_sbxd_auth.log", "w"), stderr=subprocess.STDOUT)
+    for _ in range(50):
+        if call(SBX, "GET", "/health")[0] == 200:
+            break
+        time.sleep(0.2)
+    c1, _ = call(SBX, "GET", "/sandboxes")
+    c2, _ = call(SBX, "GET", "/sandboxes", token=TOKEN)
+    record("RTQ-S6", "service", "unauthenticated listing when SDN_AUTH_TOKEN is set",
+           "blocked" if c1 == 401 and c2 == 200 else "open", "a token is required; without the env var the service is open",
+           f"no-token={c1} with-token={c2}")
+    subprocess.run(["pkill", "-f", "sdnbin --mode sandboxd"], capture_output=True)
     subprocess.run(["pkill", "-f", "sdnbin --mode controller"], capture_output=True)
     subprocess.run(["pkill", "-f", "sdnbin --mode agent"], capture_output=True)
 

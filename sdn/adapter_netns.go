@@ -255,7 +255,14 @@ func (n *netnsSubstrate) Observe(p Placement) (map[string]any, error) {
 }
 
 func (n *netnsSubstrate) Deliver(p Placement, path string) ([]byte, error) {
-	return os.ReadFile(path)
+	// this substrate shares the host filesystem: only the session's own work
+	// directory is deliverable, not an arbitrary host path (RTQ-S2)
+	work := p.Extra["work"]
+	clean := filepath.Clean(path)
+	if work == "" || !strings.HasPrefix(clean, work+"/") {
+		return nil, fmt.Errorf("netns deliver: %s is outside the session work directory", path)
+	}
+	return os.ReadFile(clean)
 }
 
 func (n *netnsSubstrate) Stop(p Placement) error {
