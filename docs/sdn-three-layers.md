@@ -1,5 +1,9 @@
 # SDN design in three layers — one page
 
+> Dated design note (30 Dec). Bearer auth + TLS, grants, the prepare/compute/deliver boundary
+> and the sandbox service landed after it: the current architecture and numbers are in
+> `README.md`, `docs/pitch.md` and `docs/sdn-v3-result.md`.
+
 What it is: a small SDN on two boxd machines that turns a declarative tenant/segment/policy intent
 into per-node enforcement, with an identity directory and two interchangeable dataplanes (nftables
 and eBPF/tc). Code: `sdn/main.go`, `sdn/ebpf_linux.go`, `sdn/bpf/sdn_tc.c`; details in
