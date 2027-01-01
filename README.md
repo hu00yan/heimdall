@@ -37,7 +37,7 @@ session/identity directory, grants, audit and counters, and the harnesses that a
 
 The three commits that came before the hackathon (`1bfb6a6`, `548105f`, `2d9cfcb`) are the egress
 interception testbed: DNS + SNI binding, the bypass matrix and the adversarial loop. Everything
-from `8ca0107` on — 59 commits on `main` up to `f873b65` — was built during the hackathon:
+from `8ca0107` on — every commit after it on `main` — was built during the hackathon:
 
 - the SDN control plane (intent → compile → versioned per-device policy, session/identity
   directory, service VIPs, egress through `egressd`) and the tc/eBPF reference dataplane;

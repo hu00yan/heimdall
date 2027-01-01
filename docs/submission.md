@@ -83,7 +83,7 @@ From the virtax.dev/hackathon page and its submit form:
 - [x] **Public repository** — https://github.com/hu00yan/heimdall, default branch `main`. README
       has **What it does**, **What was built during the hackathon**, **What is new vs virtax's
       own networking**, Prerequisites and Run it, and LICENSE (MIT).
-- [x] **Built during the hackathon, on virtax** — 59 commits from `8ca0107` on (29 Dec – 1 Jan);
+- [x] **Built during the hackathon, on virtax** — everything from `8ca0107` on (29 Dec – 1 Jan);
       the virtax adapter runs against a live single-node cluster (`tests/sdn_virtax_live.py` 8/8,
       `tests/sdn_virtax_sandbox.py` 20/20).
 - [ ] **Video, 3 minutes or less** — one command (`sudo bash scripts/demo.sh`) + minute-by-minute
