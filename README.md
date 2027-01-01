@@ -67,7 +67,7 @@ repo adds on top:
 - **Explicit deny tail** — virtax's rule model allows what no rule matches; the compiler ends every
   produced rule list with a deny-all, so both substrates have the same default-deny.
 - **L7 domain policy** — DNS-answer + SNI/Host binding (no IP literals, no unlisted SNI, no Host
-  spoofing, no DoH/DoT/QUIC/ECH; measured 23/23 in the bypass matrix). virtax's rules are L3/L4.
+  spoofing, no DoH/DoT/QUIC/ECH; measured 25/25 in the bypass matrix, including DNS-tunnel probes). virtax's rules are L3/L4.
 - **The attack suite and the numbers** — an adversarial matrix written against this boundary,
   with the deny source recorded for each case, and the measured revocation path.
 
@@ -144,7 +144,7 @@ session: `boxd machine exec egress-b -- 'sudo bash scripts/sdn_b_session.sh 300'
 `scripts/sdn_backend_compare.sh` (nftables vs eBPF: latency, isolation at 240 endpoints).
 
 The older egress testbed (SNI/DNS-binding bypass matrix, control arms, scale sweep, k8s, the
-red/blue adversarial loop) still runs from the same tree: `scripts/run_matrix.sh` (23/23),
+red/blue adversarial loop) still runs from the same tree: `scripts/run_matrix.sh` (25/25),
 `tests/arms.py`, `tests/scale_sweep.py`, `tests/k8s_test.py`, `scripts/run_loop.sh`.
 
 ## One-page result (egress-a, synthetic assets, controlled fake upstream, fake inbox)
@@ -157,12 +157,13 @@ red/blue adversarial loop) still runs from the same tree: `scripts/run_matrix.sh
 | `tests/sdn_v3_attack.py` | **25/26 matched**, 3 recorded gaps | compute → gateway / fake internet / host / agent loopback / DNS / IPv6 / raw socket blocked; the workload runs with **no capabilities** (`CapEff 0`), cannot create BPF objects (`EPERM`), cannot mount, cannot delete the host deny table (`capability`); broker and deliver abuse refused with the deny source recorded (grant / broker / netns) |
 | `tests/sdn_v3_scope.py` | **12/12** | same-tenant different sessions and cross-tenant sessions have no default reach; private-phase cache miss is reported, never fetched; controller restart reloads state, re-pushes, the agent reconfirms, the live private session is untouched |
 | `tests/sdn_v3_credential.py` | **10/10** | capability `fetch_approved_dependency(manifest_item_id)`: short-lived single-use credential injected by the broker, never returned to the sandbox (placeholder only); forwarder/unlisted/mismatch/reuse refused |
-| `scripts/run_matrix.sh` | **23/23** | compat-mode SNI/Host egress matrix re-run at the v3 boundary (2026-12-30) |
+| `scripts/run_matrix.sh` | **25/25** | compat-mode SNI/Host egress matrix at the v3 boundary, incl. DNS-tunnel probes (2027-01-01) |
 | `tests/sdn_virtax_sandbox.py` | **20/20** | sandbox service across two substrates behind one contract: identical compiled rule list on virtax and netns, allowed up / unlisted down on both, input in place before the task starts, two netns sandboxes at once, clone from a point inherits the input, netns refuses point capture |
 | `tests/sdn_virtax_sandbox_bench.py` | **n=5** | bare `vx machine create` p50 6471 ms; virtax sandbox create p50 7814 ms; point capture 327 ms; clone from point 1967 ms; netns start 200 ms |
 | `sdn/virtax_adapter_test.go` | **5/5** | pure `PolicyDevice → virtax Rule list`: `Egress=False` for empty, explicit deny tail last, first-match semantics, 31 allows + tail fit / 32 overflow, domain policy separate |
 | `tests/sdn_test.py` (two nodes) | **21/21** | earlier SDN functional suite on nftables and eBPF (directory, isolation, VIP, egress, relocation, restart, stale state, link partition) |
-| `scripts/run_matrix.sh` | **23/23** | DNS + SNI/Host binding bypass matrix |
+| `scripts/run_matrix.sh` | **25/25** | DNS + SNI/Host binding bypass matrix |
+| `tests/sdn_rtq.py` | **15/16 blocked**, 1 open | red-team queue: host/process attacks from inside compute (10) and sandbox-service API abuse (6); the open one is the service with no `SDN_AUTH_TOKEN` set — `docs/redteam-queue.md` |
 
 Headline: **normal task 1/1, unauthorized deliveries 0/2.**
 

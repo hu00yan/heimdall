@@ -40,7 +40,8 @@ with the nftables + broker path as the production path (eBPF stays the experimen
 | `tests/sdn_v3_hardening.py` | **17/17** | scoped tokens (admin + read-only), audit export with count/digest headers and a verifying hash chain, audit survives an agent restart, 9 MiB body rejected; fuzz targets: compiler 1.16M execs, grant parser 0.48M execs, no failures (`docs/sdn-hardening.md`) |
 | `tests/sdn_scale_restart.py` | **pass at 360 and 480 endpoints** | 6x60 and 8x60 endpoint fabrics: bulk install 11.6 s / 15.8 s; controller SIGKILLed mid-apply 12x at 360 and 4x at 480, restarted from state each time; directory, monotonic version, agent reconfirm (repush < 3 ms after up) and isolation (12/12 same, 12/12 cross blocked, before and after) all hold |
 | `tests/sdn_v3_threat.py` | **27/27** | real egress vectors from inside a private namespace: IPv6, DNS/DNS-exfil, DoH, DoT, QUIC, ECH, L7 SNI/Host proxy path — all `ENETUNREACH`; lo only, no v4 route, host deny covers the block, 0 canary hits (see `docs/sdn-v3-threat.md`) |
-| `scripts/run_matrix.sh` | **23/23** | compat-mode SNI/Host egress matrix re-run at the v3 boundary (2026-12-31) — ech_present, no_sni, DoH, DoT 853, UDP 443, IPv6, DNS binding |
+| `scripts/run_matrix.sh` | **25/25** | compat-mode SNI/Host egress matrix at the v3 boundary, incl. DNS-tunnel probes (2027-01-01) |
+| `tests/sdn_rtq.py` | **15/16 blocked**, 1 open | red-team queue: host/process attacks from inside compute and sandbox-service API abuse; open = the service without `SDN_AUTH_TOKEN` — `docs/redteam-queue.md` | — ech_present, no_sni, DoH, DoT 853, UDP 443, IPv6, DNS binding |
 | `sdn/virtax_adapter_test.go` | **5/5** | pure `PolicyDevice → virtax Rule list` function: `Egress=False` for no allows, explicit deny tail last, first-match semantics mirroring virtax's evaluator, 31 allows (+tail) fits / 32 overflows, domain policy kept out of the rule list |
 
 Headline (v3 boundary): **normal task 1/1, unauthorized deliveries 0/2**.

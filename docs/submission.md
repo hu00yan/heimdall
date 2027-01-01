@@ -8,6 +8,16 @@ An agent sandbox that can reach the internet can also leak what it was given. he
 
 See [`docs/demo-script.md`](docs/demo-script.md) (storyboard + Chinese narration, <= 3:00).
 
+## What we do not claim
+
+We do not claim heimdall cannot be bypassed. Known open surfaces, with costs, are listed in
+[`docs/redteam-queue.md`](docs/redteam-queue.md): a tunnel inside an allowlisted host (policy is
+host+port level; payload is not inspected), payload obfuscation inside an allowed flow, a timing
+side channel that can reveal allowlist membership (not measured), and the sandbox service having
+no auth unless `SDN_AUTH_TOKEN` is set. Everything else in the queue was run as a PoC: 25/25 on
+the L7 bypass matrix, 27/27 threat vectors from inside private compute, 15/16 on the host/API
+red-team queue (the one open item is that unset token).
+
 ## Longer submission text (earlier draft, for reference)
 
 Repo: https://github.com/hu00yan/heimdall (default branch `main`).
@@ -97,7 +107,8 @@ Numbers the submission text may quote (all from `results/*.json` at `396aa4a`):
 | `tests/sdn_v3_threat.py` | 27/27 |
 | `tests/sdn_v3_auth.py` / `tests/sdn_v3_hardening.py` | 17/17 / 17/17 |
 | `tests/sdn_v3_redteam.py` | 0/7 after two fix rounds |
-| `scripts/run_matrix.sh` (SNI/Host bypass matrix) | 23/23 |
+| `scripts/run_matrix.sh` (SNI/Host bypass matrix, incl. DNS-tunnel probes) | 25/25 |
+| `tests/sdn_rtq.py` (red-team queue: compute host attacks + sandbox-service API) | 15/16 blocked, 1 open (service without `SDN_AUTH_TOKEN`) |
 | `tests/sdn_virtax_live.py` | 8/8 |
 | `tests/sdn_virtax_sandbox.py` | 20/20 (virtax + netns) |
 | `tests/sdn_virtax_sandbox_bench.py` | n=5: bare create 6471 ms p50, sandbox create 7814, point 327, clone 1967, netns 200 |

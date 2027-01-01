@@ -67,7 +67,7 @@ Boundary (component 1):
 | functional SDN suite, nftables and eBPF | **21/21** both; 240-endpoint toggle 94.9 ms eBPF vs 82.5 ms nftables |
 | matrix / ops / scope / credential / private | **12/12 · 11/11 · 12/12 · 10/10 · 7/7** |
 | threat vectors from inside a private namespace | **27/27** blocked (IPv6, DNS, DoH, DoT, QUIC, ECH, L7 proxy) |
-| bypass matrix (SNI/Host/DNS binding) | **23/23** |
+| bypass matrix (SNI/Host/DNS binding, incl. DNS-tunnel probes) | **25/25** |
 | auth + hardening | **17/17 · 17/17** |
 | red team after two rounds of fixes | **0/7** exploits |
 | scale + restart | passes at **360 and 480 endpoints**, controller SIGKILLed mid-apply |
@@ -109,3 +109,20 @@ python3 tests/sdn_virtax_sandbox_bench.py  # n=5 timings with the bare baseline
 
 Docs: `docs/sdn-three-layers.md` (architecture), `docs/sdn-virtax-sandbox.md` (the sandbox API and
 adapters), `docs/sdn-v3-result.md` (one-page results), `docs/sdn-redteam.md`.
+
+## What we do not claim
+
+Heimdall is not unbypassable, and the repository says which surfaces are open
+(`docs/redteam-queue.md`, 60-odd numbered PoCs, run on egress-a):
+
+- **A tunnel inside an allowlisted host** (ssh/websocket over 443, arbitrary payload) is not
+  stopped: the policy is host + port level, and we inspect SNI/Host/DNS binding, not payload. The
+  cost to an attacker is controlling a host you allowlisted — so the mitigation is policy hygiene,
+  not a claim of inspection.
+- **Payload obfuscation** inside an allowed flow: same answer.
+- **Timing / reset side channels** that leak whether a host is allowlisted: not measured, stated
+  as open.
+- **The sandbox service has no auth unless `SDN_AUTH_TOKEN` is set** (it binds 127.0.0.1 by
+  default). With the token set, unauthenticated calls get 401.
+- **A netns sandbox shares the host filesystem** (host `/proc` is readable from compute); the
+  machine boundary is the virtax adapter.
