@@ -1,0 +1,89 @@
+{
+  "ts": "2027-01-01T08:26:01Z",
+  "cases": [
+    {
+      "name": "sandbox_service_up",
+      "expected": true,
+      "observed": true,
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "name": "domain_sandbox_created",
+      "expected": "a netns sandbox behind its own egressd",
+      "observed": {
+        "session": "sbx-1",
+        "substrate": "netns",
+        "phase": "running",
+        "start_ms": 357,
+        "error": null
+      },
+      "pass": true,
+      "evidence": "{'session': 'sbx-1', 'tenant': 'acme', 'owner': 'alice', 'substrate': 'netns', 'task': 'mkdir -p out && cat > out/probe.py <<\\'PY\\'\\n\\nimport json, os, pathlib, socket\\nout = {}\\ndef try_tcp(host, port):\\n    try:\\n        s = socket.create_connection((host, port), timeout=6)\\n        s.sendall(b\"GE"
+    },
+    {
+      "name": "l7_decision_path_wired",
+      "expected": "the sandbox has an egressd with an API",
+      "observed": "http://127.0.0.1:29950",
+      "pass": true,
+      "evidence": "['allow 10.210.30.0/24', 'deny 0.0.0.0/0']"
+    },
+    {
+      "name": "allowed_domain_reachable",
+      "expected": "TCP to the allowlisted domain:port passes",
+      "observed": "ok:HTTP/1.0 200 OK",
+      "pass": true,
+      "evidence": ""
+    },
+    {
+      "name": "unlisted_port_on_allowed_domain_refused",
+      "expected": "same host, unlisted port is refused",
+      "observed": "fail:IndexError",
+      "pass": true,
+      "evidence": "fail:IndexError"
+    },
+    {
+      "name": "unlisted_domain_refused",
+      "expected": "a name that is not allowlisted does not resolve",
+      "observed": "fail:gaierror",
+      "pass": true,
+      "evidence": "fail:gaierror"
+    },
+    {
+      "name": "l4_allow_decision_recorded",
+      "expected": "an allow decision with reason dns+port_binding",
+      "observed": [
+        "dns+port_binding",
+        "port_not_allowlisted"
+      ],
+      "pass": true,
+      "evidence": "[{'ts_ms': 1798791963525, 'sandbox': '10.231.192.2', 'dst_ip': '10.46.203.232', 'dst_port': 9000, 'sni': 'allowed.lab.test', 'proto': 'l4', 'verdict': 'allow', 'reason': 'dns+port_binding'}, {'ts_ms': 1798791963530, 'sandbox': '10.231.192.2', 'dst_ip': '10.46.203.232', 'dst_port': 9001, 'sni': 'allo"
+    },
+    {
+      "name": "unlisted_port_decision_recorded",
+      "expected": "a deny decision with reason port_not_allowlisted",
+      "observed": [
+        "dns+port_binding",
+        "port_not_allowlisted"
+      ],
+      "pass": true,
+      "evidence": "[{'ts_ms': 1798791963530, 'sandbox': '10.231.192.2', 'dst_ip': '10.46.203.232', 'dst_port': 9001, 'sni': 'allowed.lab.test', 'proto': 'l4', 'verdict': 'deny', 'reason': 'port_not_allowlisted'}]"
+    },
+    {
+      "name": "unlisted_name_dns_decision_recorded",
+      "expected": "a DNS deny with reason not_allowlisted",
+      "observed": [
+        "no_aaaa",
+        "zone",
+        "no_aaaa",
+        "zone",
+        "not_allowlisted",
+        "not_allowlisted"
+      ],
+      "pass": true,
+      "evidence": "[{'ts_ms': 1798791963530, 'sandbox': '10.231.192.2', 'qname': 'deny.lab.test', 'qtype': 'AAAA', 'rcode': 'NXDOMAIN', 'answers': None, 'verdict': 'deny', 'reason': 'not_allowlisted'}, {'ts_ms': 1798791963530, 'sandbox': '10.231.192.2', 'qname': 'deny.lab.test', 'qtype': 'A', 'rcode': 'NXDOMAIN', 'ans"
+    }
+  ],
+  "passed": 9,
+  "total": 9
+}
