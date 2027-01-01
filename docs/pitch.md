@@ -85,9 +85,10 @@ Sandbox service (component 2), `tests/sdn_virtax_sandbox.py` **20/20**, timings 
 
 ## Gaps, stated honestly
 
-- **Domain/SNI policy is not wired into the sandbox service.** Both adapters consume only the
-  CIDR/protocol/port allows; domain allows come back in `domains` with a `policy_note` that says
-  they are not enforced. They belong to the egress hop (the L7 module here).
+- **Domain/SNI policy** is enforced on the netns substrate (per-sandbox egressd: DNS binding +
+  Host/SNI, and the DNS-bound allowlisted port for non-HTTP ports, with a recorded decision).
+  The virtax adapter carries domain allows but does not enforce them — virtax's rule language is
+  L3/L4, so that stays the egress hop's job there.
 - A network namespace does not isolate the filesystem (unix sockets, `/proc` reachable) — that is
   what the virtax machine boundary is for; the netns adapter shares the host filesystem by design.
 - Point capture is a virtax capability; the netns adapter refuses it.

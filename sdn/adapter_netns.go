@@ -29,6 +29,10 @@ type netnsSubstrate struct {
 
 func (n *netnsSubstrate) Name() string { return "netns" }
 
+// EnforcesDomains: with domain allows the sandbox runs behind its own egressd
+// (Start takes the L7 path), so the policy's domains are enforced, not carried.
+func (n *netnsSubstrate) EnforcesDomains() bool { return true }
+
 func randHex(nbytes int) string {
 	b := make([]byte, nbytes)
 	if _, err := rand.Read(b); err != nil {

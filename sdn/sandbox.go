@@ -116,7 +116,11 @@ func (s *SandboxService) start(tenant, owner, task, point, inputPath, substrateN
 	}
 	sb.Applied, sb.Rules, sb.RuleCount = pol, pol.Rules, len(pol.Rules)
 	if len(policy.Domains) > 0 {
-		sb.PolicyNote = "domain/SNI allows are carried but NOT enforced by this substrate's rule engine (L3/L4 only); enforce them at the egress hop"
+		if de, ok := sub.(interface{ EnforcesDomains() bool }); ok && de.EnforcesDomains() {
+			sb.PolicyNote = "domain/SNI allows are enforced by this substrate: a per-sandbox egressd answers DNS and decides Host/SNI + DNS binding, and the L4 port rule"
+		} else {
+			sb.PolicyNote = "domain/SNI allows are carried but NOT enforced by this substrate's rule engine (L3/L4 only); enforce them at the egress hop"
+		}
 	}
 
 	spec := SandboxSpec{Session: id, Tenant: tenant, Owner: owner, Task: task, Point: point, InputPath: inputPath, Policy: policy}

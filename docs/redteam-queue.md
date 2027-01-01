@@ -85,3 +85,15 @@ PoC: `tests/sdn_rtq.py` (`results/sdn_rtq.json`).
   allowlisted host can carry anything. We do not claim otherwise.
 - Nothing here says heimdall cannot be bypassed. It says: these 60-odd PoCs, run on egress-a, give
   these results, and the gaps are named.
+
+## E. Found by the SDN pass (world-balance `docs/sdn-pass.md`) and closed
+
+| # | finding | PoC | status |
+|---|---|---|---|
+| RQ-26 | Egress allowlist on a non-HTTP port (e.g. `redis.lab.test:6379`): DNS resolved, then the flow died in the forward drop with **no egressd decision** — a silent timeout | `tests/sdn_sbx_domain.py` (`l4_allow_decision_recorded`), `tests/matrix.py` (`tcp` probes) | **fixed** — egressd classifies a flow (80 = HTTP, TLS record = SNI, anything else = L4 against the DNS binding + allowlisted port) and records `dns+port_binding` / `port_not_allowlisted` / `no_dns_binding`; the nft redirect now covers all non-overlay TCP, not `{80,443}` |
+| RQ-27 | `sandboxd` carried domain/SNI allows but the netns adapter only compiled IP-literal CIDRs — a domain rule was **not enforced** | `tests/sdn_sbx_domain.py` 9/9 | **fixed** — with domain allows the netns sandbox runs behind its own egressd (per-sandbox allowlist, DNS answering, Host/SNI + DNS binding, L4 port rule); what the host does not redirect is dropped; the sandbox resolves through its egressd |
+| RQ-28 | DNS allowlist was port-agnostic (`hostAllowedForAnyPort`), so a name resolved even when no allowed port could use it | covered by RQ-26/27 | **fixed** — the DNS gate requires the host to be allowlisted *and* to name at least one usable port; an empty port list means any port (consistent with `checkPolicy`) |
+
+All three are regression cases now: `tests/sdn_sbx_domain.py` (9/9), `tests/matrix.py` 25/25
+(`tests/probe.py` `tcp` now counts a flow as ok only when it carried data), `tests/sdn_v3_attack.py`
+25/26 and `tests/sdn_virtax_sandbox.py` 20/20 re-run after the change.

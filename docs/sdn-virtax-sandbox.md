@@ -108,9 +108,13 @@ release.
 
 ## Gaps, stated plainly
 
-- **Domain/SNI policy is not wired into `sandboxd`.** Both adapters consume the CIDR/protocol/port
-  allows only; a tenant's domain allows come back in `domains` with a `policy_note` saying they are
-  not enforced. They belong to the egress hop (the L7 module in this repo).
+- **Domain/SNI policy** is enforced on the **netns** substrate: when the policy carries domain
+  allows, the sandbox runs behind its own egressd (per-sandbox allowlist, DNS answering,
+  Host/SNI + DNS binding for 80/443, and the L4 rule — DNS binding + allowlisted port — for any
+  other port), and the host redirects the sandbox's TCP to it, dropping what it does not
+  redirect. The **virtax** adapter still carries domains without enforcing them (`policy_note`
+  says so) because virtax's rule language is L3/L4; that is the egress hop's job there —
+  `tests/sdn_sbx_domain.py` 9/9, `docs/redteam-queue.md` RQ-26..28.
 - The `netns` substrate shares the host filesystem: it is network isolation, not a machine
   boundary. Only the virtax adapter gives a real machine boundary.
 - The virtax adapter's substrates are a single-node cluster inside a nested KVM guest.
