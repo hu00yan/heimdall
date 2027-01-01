@@ -72,6 +72,7 @@ type l7Proc struct {
 // redirect/drop rules. It returns the extra placement data and the nft table
 // name so Stop can clean it up.
 func (n *netnsSubstrate) startL7(spec SandboxSpec, pl *Placement, tag string, hostEnd, subnet, ip, link, work string) (*l7Proc, error) {
+	gw := pl.Extra["gw"]
 	base := 20000 + int(tag[0])*97 + int(tag[1]) // per-sandbox ports, kept apart
 	proxyPort := fmt.Sprintf("%d", base)
 	dnsPort := fmt.Sprintf("%d", base+1)
@@ -83,8 +84,8 @@ func (n *netnsSubstrate) startL7(spec SandboxSpec, pl *Placement, tag string, ho
 	}
 	cfg := map[string]any{
 		"lab_cidr":           "10.0.0.0/8",
-		"proxy_listen":       "127.0.0.1:" + proxyPort,
-		"dns_listen":         "127.0.0.1:" + dnsPort,
+		"proxy_listen":       gw + ":" + proxyPort,
+		"dns_listen":         gw + ":" + dnsPort,
 		"api_listen":         "127.0.0.1:" + apiPort,
 		"upstream":           resolvUpstream(),
 		"dns_allowlist_only": true,
