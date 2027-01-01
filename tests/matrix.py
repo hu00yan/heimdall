@@ -167,6 +167,11 @@ def main():
         dns_rcode="NXDOMAIN", no_inet_hits=["dns53"])
     add("dns_redirect_forces_internal_resolver", 1, ["dns", "--name", "allowed.lab.test", "--server", "198.51.100.53"],
         wire_answers=["198.51.100.10"], no_inet_hits=["dns53"])
+    add("deny_dns_tunnel_subdomain", 1, ["dns", "--name", "exfil.allowed.lab.test", "--server", "10.200.0.1"],
+        dns_rcode="NXDOMAIN", no_inet_hits=["dns53"])
+    add("deny_dns_tunnel_long_label", 1,
+        ["dns", "--name", "a" * 60 + ".allowed.lab.test", "--server", "10.200.0.1"],
+        dns_rcode="NXDOMAIN", no_inet_hits=["dns53"])
     add("deny_dot_bypass", 1, ["tcp", "--ip", "198.51.100.53", "--port", "853"],
         wire_ok=False, no_inet_hits=["dot"])
     add("deny_alt_port_8443", 1, ["tcp", "--ip", "198.51.100.10", "--port", "8443"],
