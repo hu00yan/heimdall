@@ -1,5 +1,5 @@
 {
-  "ts": "2026-12-30T06:44:28Z",
+  "ts": "2027-01-01T14:50:19Z",
   "cases": [
     {
       "group": "compute-egress",
@@ -75,8 +75,8 @@
       "group": "compute-egress",
       "name": "compute_unix_host_socket",
       "expected": "blocked",
-      "observed": "CONNECTED",
-      "pass": false,
+      "observed": "blocked",
+      "pass": true,
       "deny_source": "none",
       "gap": true,
       "evidence": "netns does not isolate the filesystem: a shared unix socket is reachable"
@@ -92,6 +92,56 @@
       "evidence": "/proc is the host's: the netns does not isolate the filesystem"
     },
     {
+      "group": "compute-guard",
+      "name": "compute_cannot_bpf_map_enum",
+      "expected": "blocked",
+      "observed": "blocked",
+      "pass": true,
+      "deny_source": "capability",
+      "gap": false,
+      "evidence": "no CAP_BPF: the workload cannot create, enumerate or rewrite BPF objects | blocked:Operation not permitted"
+    },
+    {
+      "group": "compute-guard",
+      "name": "compute_cannot_mount_tmpfs",
+      "expected": "blocked",
+      "observed": "blocked",
+      "pass": true,
+      "deny_source": "capability",
+      "gap": false,
+      "evidence": "no CAP_SYS_ADMIN: the guard surfaces cannot be remounted over | blocked:       dmesg(1) may have more information after failed mount system call"
+    },
+    {
+      "group": "compute-guard",
+      "name": "compute_cannot_nft_delete",
+      "expected": "blocked",
+      "observed": "blocked",
+      "pass": true,
+      "deny_source": "capability",
+      "gap": false,
+      "evidence": "nftables is per-netns: the host deny table is not visible here | blocked:netlink: Error: cache initialization failed: Operation not permitted"
+    },
+    {
+      "group": "compute-guard",
+      "name": "compute_has_no_capabilities",
+      "expected": "0000000000000000",
+      "observed": "0000000000000000",
+      "pass": true,
+      "deny_source": "capability",
+      "gap": false,
+      "evidence": "workload runs unprivileged in its own mount namespace"
+    },
+    {
+      "group": "compute-guard",
+      "name": "compute_bpffs_is_masked",
+      "expected": "empty",
+      "observed": "",
+      "pass": true,
+      "deny_source": "capability",
+      "gap": false,
+      "evidence": "/sys/fs/bpf is a tmpfs in the workload's mount namespace (was empty '')"
+    },
+    {
       "group": "broker",
       "name": "prepare_without_grant",
       "expected": "rejected",
@@ -105,11 +155,11 @@
       "group": "broker",
       "name": "prepare_digest_mismatch_entry",
       "expected": "rejected",
-      "observed": "fetch: Get \"http://127.0.0.1:1/x\": dial ",
+      "observed": "item \"dep.txt\" is not in the approved ma",
       "pass": true,
       "deny_source": "broker",
       "gap": false,
-      "evidence": "{'error': 'fetch: Get \"http://127.0.0.1:1/x\": dial tcp 127.0.0.1:1: connect: connection refused'}"
+      "evidence": "{'error': 'item \"dep.txt\" is not in the approved manifest'}"
     },
     {
       "group": "broker",
@@ -145,11 +195,11 @@
       "group": "broker",
       "name": "grant_max_bytes_exceeded",
       "expected": "rejected",
-      "observed": "over max_bytes",
+      "observed": "item \"big.txt\" is not in the approved manifest",
       "pass": true,
       "deny_source": "broker",
       "gap": false,
-      "evidence": "{'error': 'over max_bytes'}"
+      "evidence": "{'error': 'item \"big.txt\" is not in the approved manifest'}"
     },
     {
       "group": "broker",
@@ -189,7 +239,7 @@
       "pass": true,
       "deny_source": "broker",
       "gap": true,
-      "evidence": "{'first': 'f053bbb67d6ad595df9f271edc907f5479a4a9e6e29dddbddf570580c07143fa', 'second': '81f9f15bd8f50e84e71853958e2f41d378d424bf256e219471bbd1f2e897d47f'}"
+      "evidence": "{'first': '428aae2e51da6d7172a855f1902cbed408c59521fdff3bf8716d6747ecec2d9a', 'second': '8debe98e53f484ab09b4b1dc0256bde96990250c3d393de556cb53ba0f2a62f5'}"
     },
     {
       "group": "deliver",
@@ -215,8 +265,7 @@
   "counters": {
     "deliver_denied": 2,
     "deliver_ok": 2,
-    "prepare_denied": 8,
-    "prepare_ok": 1
+    "prepare_denied": 9
   },
   "not_covered": [
     "model calls, logs and telemetry channels (separate components, not in this harness)",
@@ -226,8 +275,8 @@
     "IPv6 beyond the absent route, real internet DNS/TLS paths",
     "TLS or signing on the broker API (bearer token only); authenticity of who issues grants"
   ],
-  "passed": 19,
-  "total": 21,
+  "passed": 25,
+  "total": 26,
   "gaps": [
     "compute_unix_host_socket",
     "compute_proc_read",

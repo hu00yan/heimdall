@@ -2,7 +2,7 @@
 
 ## Submission blurb (final, 175 words)
 
-An agent sandbox that can reach the internet can also leak what it was given. heimdall ships two separate answers. First, a boundary: a trusted prepare fetches one manifest item under a grant (digest checked, read-only input); compute runs in a namespace with loopback only, where the host deny is installed before the workload starts; a separate trusted deliver hands an immutable, digest-checked snapshot to the owner under a one-time grant. Revocation, per-tenant tokens, hash-chained audit and an attack suite back it up (red team: three exploits found, then 0/7). Second, a substrate-neutral sandbox service: POST /sandboxes {tenant, owner, task} compiles the tenant's policy into whatever the substrate enforces, behind one Apply(policy)/Start/Observe/Deliver/Stop contract. Two adapters ship - virtax machines and the repo's own netns dataplane - and the same policy compiles to the identical rule list on both. Measured on two boxd machines: 20/20 sandbox cases, 27/27 threat vectors blocked, 25/25 bypass matrix, red team 0/7; clone from a point 1.97 s against a 6.47 s bare machine create. Gaps are stated in the pitch.
+An agent sandbox that can reach the internet can also leak what it was given. heimdall ships two separate answers. First, a boundary: a trusted prepare fetches one manifest item under a grant (digest checked, read-only input); compute runs in a namespace with loopback only, where the host deny is installed before the workload starts; a separate trusted deliver hands an immutable, digest-checked snapshot to the owner under a one-time grant. Revocation, per-tenant tokens, hash-chained audit and an attack suite back it up (red team: three exploits found, then 0/7). Second, a substrate-neutral sandbox service: POST /sandboxes {tenant, owner, task} compiles the tenant's policy into whatever the substrate enforces, behind one Apply(policy)/Start/Observe/Deliver/Stop contract. Two adapters ship - virtax machines and the repo's own netns dataplane - and the same policy compiles to the identical rule list on both. Measured on two boxd machines: 20/20 sandbox cases, 27/27 threat vectors blocked, 25/25 bypass matrix, red team 0/7; clone from a point 1.78 s against a 5.84 s bare machine create. Gaps are stated in the pitch.
 
 ## 3-minute demo script
 
@@ -13,10 +13,11 @@ See [`docs/demo-script.md`](docs/demo-script.md) (storyboard + Chinese narration
 We do not claim heimdall cannot be bypassed. Known open surfaces, with costs, are listed in
 [`docs/redteam-queue.md`](docs/redteam-queue.md): a tunnel inside an allowlisted host (policy is
 host+port level; payload is not inspected), payload obfuscation inside an allowed flow, a timing
-side channel that can reveal allowlist membership (not measured), and the sandbox service having
-no auth unless `SDN_AUTH_TOKEN` is set. Everything else in the queue was run as a PoC: 25/25 on
-the L7 bypass matrix, 27/27 threat vectors from inside private compute, 15/16 on the host/API
-red-team queue (the one open item is that unset token).
+side channel that can reveal allowlist membership (not measured), and a netns sandbox sharing the
+host filesystem (`/proc` readable; the machine boundary is the virtax adapter). Everything else
+in the queue was run as a PoC: 25/25 on the L7 bypass matrix, 27/27 threat vectors from inside
+private compute, 16/16 on the host/API red-team queue — the sandbox service refuses to start
+without `SDN_AUTH_TOKEN` and checks the bearer token on every `/sandboxes` call.
 
 ## Longer submission text (earlier draft, for reference)
 
@@ -72,29 +73,28 @@ boxd-egress-testbed and flipped public on 2026-12-31; the scan, the checks and t
 buttons are in [`docs/publish-checklist.md`](docs/publish-checklist.md). After publishing, the
 tracked `__pycache__/*.pyc` files were removed and `__pycache__/` added to `.gitignore`.
 
-Still open, Tenghu's call: a **LICENSE** file at the repo root (none today; the vendored corpus
-keeps its own Apache-2.0 attribution in `bench/CORPUS_SOURCE.txt`).
+**LICENSE**: MIT at the repo root (added 2027-01-01); the vendored corpus keeps its own
+Apache-2.0 attribution in `bench/CORPUS_SOURCE.txt`.
 
-## Submission checklist — state at `396aa4a` (2027-01-01)
+## Submission checklist — state at `main` (2027-01-01)
 
 From the virtax.dev/hackathon page and its submit form:
 
-- [x] **Public repository** — https://github.com/hu00yan/heimdall, default branch `main`, head
-      `396aa4a`. README has **What it does**, **What was built during the hackathon**, **What is
-      new vs virtax's own networking**, Prerequisites and Run it.
-- [x] **Built during the hackathon, on virtax** — 37 commits from `8ca0107` to `396aa4a`
-      (29 Dec – 1 Jan); the virtax adapter runs against a live single-node cluster
-      (`tests/sdn_virtax_live.py` 8/8, `tests/sdn_virtax_sandbox.py` 20/20).
-- [ ] **Video, 3 minutes or less** — script and storyboard in [`docs/demo-script.md`](docs/demo-script.md)
-      (Tenghu records).
+- [x] **Public repository** — https://github.com/hu00yan/heimdall, default branch `main`. README
+      has **What it does**, **What was built during the hackathon**, **What is new vs virtax's
+      own networking**, Prerequisites and Run it, and LICENSE (MIT).
+- [x] **Built during the hackathon, on virtax** — 56 commits from `8ca0107` on (29 Dec – 1 Jan);
+      the virtax adapter runs against a live single-node cluster (`tests/sdn_virtax_live.py` 8/8,
+      `tests/sdn_virtax_sandbox.py` 20/20).
+- [ ] **Video, 3 minutes or less** — one command (`sudo bash scripts/demo.sh`) + minute-by-minute
+      script in [`docs/demo-script.md`](docs/demo-script.md) (Tenghu records).
 - [ ] **Hand in** — https://virtax.dev/hackathon/submit with the repo URL + video (open until 2 Jan
       23:59 CET = 3 Jan 06:59 Beijing time; the last submission counts).
 - [ ] **Team registration + Discord** — every member in `#virtax-hackathon` on the boxd Discord,
       star the repository.
-- [ ] **LICENSE** — pick one (nothing at the root today; `bench/CORPUS_SOURCE.txt` covers the
-      vendored corpus).
+- [x] **LICENSE** — MIT at the repo root (2027-01-01).
 
-Numbers the submission text may quote (all from `results/*.json` at `396aa4a`):
+Numbers the submission text may quote (all from `results/*.json`):
 
 | harness | result |
 |---|---|
@@ -108,10 +108,11 @@ Numbers the submission text may quote (all from `results/*.json` at `396aa4a`):
 | `tests/sdn_v3_auth.py` / `tests/sdn_v3_hardening.py` | 17/17 / 17/17 |
 | `tests/sdn_v3_redteam.py` | 0/7 after two fix rounds |
 | `scripts/run_matrix.sh` (SNI/Host bypass matrix, incl. DNS-tunnel probes) | 25/25 |
-| `tests/sdn_rtq.py` (red-team queue: compute host attacks + sandbox-service API) | 15/16 blocked, 1 open (service without `SDN_AUTH_TOKEN`) |
+| `tests/sdn_rtq.py` (red-team queue: compute host attacks + sandbox-service API) | 16/16 blocked |
+| `scripts/demo.sh` (one command: latency, netns allow/deny, isolation, capability drop) | all ok; 24-endpoint toggle PUT p50 48.4 ms (`results/demo_policy_latency.json`) |
 | `tests/sdn_virtax_live.py` | 8/8 |
 | `tests/sdn_virtax_sandbox.py` | 20/20 (virtax + netns) |
-| `tests/sdn_virtax_sandbox_bench.py` | n=5: bare create 6471 ms p50, sandbox create 7814, point 327, clone 1967, netns 200 |
+| `tests/sdn_virtax_sandbox_bench.py` | n=5: bare create 5840 ms p50, sandbox create 6406, point 298, clone 1781 (n=4), netns 144 |
 
 ## Live virtax cluster on egress-a — installed and measured
 

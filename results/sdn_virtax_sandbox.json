@@ -1,5 +1,5 @@
 {
-  "ts": "2026-12-31T04:32:48Z",
+  "ts": "2027-01-01T14:50:28Z",
   "cases": [
     {
       "name": "sandbox_service_up",
@@ -14,10 +14,10 @@
       "observed": {
         "session": "sbx-1",
         "substrate": "virtax",
-        "machine": "mch_5c0629aaabe6b991e900",
+        "machine": "mch_ddef865f9654979f566a",
         "phase": "running",
         "rule_count": 3,
-        "start_ms": 8572,
+        "start_ms": 7539,
         "error": null
       },
       "pass": true,
@@ -88,12 +88,12 @@
       "name": "point_captured",
       "expected": "a point id",
       "observed": {
-        "capture_ms": 315,
-        "point": "pnt_0b458e2b5c73c08ade6f",
+        "capture_ms": 295,
+        "point": "pnt_94a943032d59fc063fa6",
         "session": "sbx-1"
       },
       "pass": true,
-      "evidence": "{'capture_ms': 315, 'point': 'pnt_0b458e2b5c73c08ade6f', 'session': 'sbx-1'}"
+      "evidence": "{'capture_ms': 295, 'point': 'pnt_94a943032d59fc063fa6', 'session': 'sbx-1'}"
     },
     {
       "name": "clone_from_point_running",
@@ -101,14 +101,14 @@
       "observed": {
         "session": "sbx-3",
         "substrate": "virtax",
-        "machine": "mch_a3e4392508ae5fdfd1e3",
+        "machine": "mch_0fa3213a456403dcaf73",
         "phase": "running",
-        "start_ms": 1695,
+        "start_ms": 1497,
         "from_point": true,
         "error": null
       },
       "pass": true,
-      "evidence": "{'session': 'sbx-3', 'tenant': 'acme', 'owner': 'alice', 'substrate': 'virtax', 'task': '', 'phase': 'running', 'machine': 'mch_a3e4392508ae5fdfd1e3', 'network': 'net_d9e1a3ff7766c87d07bb', 'placement': {'substrate': 'virtax', 'ref': 'mch_a3e4392508ae5fdfd1e3', 'extra': {'disk': 'dsk_0f177ed4afebaca7ae07', 'network': 'net_d9e1a3ff7766c87d07bb'}}, 'point': 'pnt_0b458e2b5c73c08ade6f', 'rules': ['all"
+      "evidence": "{'session': 'sbx-3', 'tenant': 'acme', 'owner': 'alice', 'substrate': 'virtax', 'task': '', 'phase': 'running', 'machine': 'mch_0fa3213a456403dcaf73', 'network': 'net_95e293e4b110ff1e04a0', 'placement': {'substrate': 'virtax', 'ref': 'mch_0fa3213a456403dcaf73', 'extra': {'disk': 'dsk_292b021c726a0ee53209', 'network': 'net_95e293e4b110ff1e04a0'}}, 'point': 'pnt_94a943032d59fc063fa6', 'rules': ['all"
     },
     {
       "name": "clone_inherits_prepared_input",
@@ -133,9 +133,9 @@
       "observed": {
         "session": "sbx-4",
         "substrate": "netns",
-        "machine": "sbx-sdn-sbx-4-9c25",
+        "machine": "sbx-sdn-sbx-4-f83c",
         "phase": "running",
-        "start_ms": 161,
+        "start_ms": 169,
         "error": null
       },
       "pass": true,
@@ -157,9 +157,9 @@
       "expected": "a second namespace with its own NAT table and veth",
       "observed": {
         "session": "sbx-5",
-        "machine": "sbx-sdn-sbx-5-08c7",
+        "machine": "sbx-sdn-sbx-5-8259",
         "phase": "running",
-        "start_ms": 195,
+        "start_ms": 159,
         "error": null
       },
       "pass": true,
@@ -171,7 +171,7 @@
       "observed": [
         {
           "session": "sbx-4",
-          "subnet": "10.231.195.0/24",
+          "subnet": "10.231.44.0/24",
           "done": true,
           "allowed": true,
           "denied": true,
@@ -179,7 +179,7 @@
         },
         {
           "session": "sbx-5",
-          "subnet": "10.231.134.0/24",
+          "subnet": "10.231.126.0/24",
           "done": true,
           "allowed": true,
           "denied": true,
@@ -187,7 +187,7 @@
         }
       ],
       "pass": true,
-      "evidence": "[{'session': 'sbx-4', 'subnet': '10.231.195.0/24', 'done': True, 'allowed': True, 'denied': True, 'input': True}, {'session': 'sbx-5', 'subnet': '10.231.134.0/24', 'done': True, 'allowed': True, 'denied': True, 'input': True}]"
+      "evidence": "[{'session': 'sbx-4', 'subnet': '10.231.44.0/24', 'done': True, 'allowed': True, 'denied': True, 'input': True}, {'session': 'sbx-5', 'subnet': '10.231.126.0/24', 'done': True, 'allowed': True, 'denied': True, 'input': True}]"
     },
     {
       "name": "netns_observe_reads_live_nft_rules",
@@ -215,13 +215,13 @@
       "evidence": "{'error': 'substrate netns cannot capture points (capability not implemented)'}"
     }
   ],
-  "virtax_cold_ms": 8574,
-  "point_capture_ms": 317,
+  "virtax_cold_ms": 7541,
+  "point_capture_ms": 296,
   "clone_ms": {
-    "reported_start_ms": 1695,
-    "wall_ms": 1696
+    "reported_start_ms": 1497,
+    "wall_ms": 1499
   },
-  "netns_start_ms": 164,
+  "netns_start_ms": 171,
   "passed": 20,
   "total": 20
 }

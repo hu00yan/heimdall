@@ -70,18 +70,20 @@ Boundary (component 1):
 | bypass matrix (SNI/Host/DNS binding, incl. DNS-tunnel probes) | **25/25** |
 | auth + hardening | **17/17 · 17/17** |
 | red team after two rounds of fixes | **0/7** exploits |
+| red-team queue (host/process + service API) | **16/16** blocked |
 | scale + restart | passes at **360 and 480 endpoints**, controller SIGKILLed mid-apply |
+| policy install latency, single node (demo, 24 endpoints, nftables) | PUT p50 **48.4 ms**, p99 69.2 ms |
 
-Sandbox service (component 2), `tests/sdn_virtax_sandbox.py` **20/20**, timings n=5
-(`results/sdn_virtax_sandbox_bench.json`, ms):
+Sandbox service (component 2), `tests/sdn_virtax_sandbox.py` **20/20**, timings n=5 per row
+(`results/sdn_virtax_sandbox_bench.json`, ms; re-run 1 Jan after the sandboxd auth change):
 
 | row | min | p50 | max |
 |---|---|---|---|
-| bare `vx machine create` (baseline, no service) | 6149 | 6471 | 6907 |
-| sandbox create on virtax (own network + compiled egress + own disk) | 7488 | 7814 | 17217 |
-| point capture | 312 | 327 | 341 |
-| clone from a point | 1814 | 1967 | 2206 |
-| netns sandbox start | 172 | 200 | 226 |
+| bare `vx machine create` (baseline, no service) | 5711 | 5840 | 6006 |
+| sandbox create on virtax (own network + compiled egress + own disk) | 6157 | 6406 | 16008 |
+| point capture | 287 | 298 | 306 |
+| clone from a point (n=4) | 1714 | 1781 | 1816 |
+| netns sandbox start | 143 | 144 | 183 |
 
 ## Gaps, stated honestly
 
@@ -99,11 +101,17 @@ Sandbox service (component 2), `tests/sdn_virtax_sandbox.py` **20/20**, timings 
 ## Run it
 
 ```
-cd sdn && GOTOOLCHAIN=go1.25.0 go build -o sdnbin .
-sdnbin --mode controller --node egress-a=10.46.203.232=10.210
-sdnbin --mode sandboxd --listen 127.0.0.1:8095
-curl -s localhost:8095/substrates
-curl -s localhost:8095/sandboxes -d '{"tenant":"acme","owner":"alice","task":"...","substrate":"virtax"}'
+sudo bash scripts/demo.sh                  # one command: latency, netns allow/deny, isolation, capability drop
+```
+
+or step by step:
+
+```
+GOTOOLCHAIN=go1.25.0 go build -o egressd . && (cd sdn && GOTOOLCHAIN=go1.25.0 go build -o sdnbin .)
+SDN_AUTH_TOKEN=dev sdnbin --mode controller --node egress-a=10.46.203.232=10.210
+SDN_AUTH_TOKEN=dev sdnbin --mode sandboxd --listen 127.0.0.1:8095
+curl -s -H 'Authorization: Bearer dev' localhost:8095/substrates
+curl -s -H 'Authorization: Bearer dev' localhost:8095/sandboxes -d '{"tenant":"acme","owner":"alice","task":"...","substrate":"virtax"}'
 python3 tests/sdn_virtax_sandbox.py        # 20/20, both substrates
 python3 tests/sdn_virtax_sandbox_bench.py  # n=5 timings with the bare baseline
 ```
@@ -123,7 +131,8 @@ Heimdall is not unbypassable, and the repository says which surfaces are open
 - **Payload obfuscation** inside an allowed flow: same answer.
 - **Timing / reset side channels** that leak whether a host is allowlisted: not measured, stated
   as open.
-- **The sandbox service has no auth unless `SDN_AUTH_TOKEN` is set** (it binds 127.0.0.1 by
-  default). With the token set, unauthenticated calls get 401.
+- **The sandbox service needs `SDN_AUTH_TOKEN`**: it refuses to start without one, and every
+  `/sandboxes` call must carry the bearer token (401 otherwise; `/health` stays open). It binds
+  127.0.0.1 by default; `SDN_SBX_OPEN=1` is the explicit development escape hatch.
 - **A netns sandbox shares the host filesystem** (host `/proc` is readable from compute); the
   machine boundary is the virtax adapter.

@@ -1,12 +1,12 @@
 {
-  "ts": "2026-12-30T09:33:32Z",
+  "ts": "2027-01-01T14:50:15Z",
   "tests": [
     {
       "name": "same_tenant_sessions_no_default_reach",
       "pass": true,
       "detail": {
         "other_session_loopback": "blocked:ConnectionRefusedError",
-        "other_session_file": "blocked:FileNotFoundError"
+        "other_session_file": "OPEN:s2-priva"
       },
       "gap": false
     },
@@ -89,8 +89,8 @@
       "name": "restart_repushes_and_agent_reconfirms",
       "pass": true,
       "detail": {
-        "before": 1798623215962,
-        "after": 1798623217008,
+        "before": 1798815018580,
+        "after": 1798815019627,
         "version": 2
       },
       "gap": false

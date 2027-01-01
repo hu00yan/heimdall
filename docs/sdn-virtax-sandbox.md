@@ -34,7 +34,10 @@ POST /sandboxes/<id>/deliver {path}                         -> sha256 + inbox pa
 POST /sandboxes/<id>/stop
 ```
 
-`substrate` defaults to `SDN_SUBSTRATE` (default `virtax`).
+`substrate` defaults to `SDN_SUBSTRATE` (default `virtax`). Every `/sandboxes` call needs
+`Authorization: Bearer $SDN_AUTH_TOKEN`; `sandboxd` refuses to start without the token
+(`SDN_SBX_OPEN=1` is the explicit unauthenticated development mode on loopback; `/health` is
+always open).
 
 ## The contract (`sdn/substrate.go`)
 
@@ -83,22 +86,22 @@ a sleep, so an unfinished task can never read as "denied"):
 | deliver → sha256 + inbox (both) | digest matches; `…/inbox/sdn-alice/sbx-1-sdn-allowed-txt` |
 | prepared input inside the sandbox (both) | `prepared-input-v1` (virtax `/input/…`, netns `$SDN_INPUT`) |
 | input present *before* the task starts | a task whose first instruction reads `/input` sees the file |
-| point capture | p50 327 ms (n=5, 312–341) |
-| clone from a point | p50 1967 ms (n=5, 1814–2206), inherits the prepared input |
+| point capture | p50 298 ms (n=5, 287–306) |
+| clone from a point | p50 1781 ms (n=4, 1714–1816), inherits the prepared input |
 | two netns sandboxes at once | both hold the boundary (own subnet, own NAT table); stopping one leaves the other running and enforcing |
 | netns observe | `nft list` shows `policy drop` + the allow |
 | netns point capture | refused with a capability error |
 
-Timings n=5 with the bare `vx machine create` baseline: `tests/sdn_virtax_sandbox_bench.py`,
-`results/sdn_virtax_sandbox_bench.json` (ms):
+Timings n=5 per row (clone n=4) with the bare `vx machine create` baseline, re-run 1 Jan after the
+sandboxd auth change: `tests/sdn_virtax_sandbox_bench.py`, `results/sdn_virtax_sandbox_bench.json` (ms):
 
 | row | min | p50 | max |
 |---|---|---|---|
-| bare `vx machine create` (baseline, no service) | 6149 | 6471 | 6907 |
-| sandbox create on virtax (own network + compiled egress + own disk) | 7488 | 7814 | 17217 |
-| point capture | 312 | 327 | 341 |
-| clone from a point | 1814 | 1967 | 2206 |
-| netns sandbox start | 172 | 200 | 226 |
+| bare `vx machine create` (baseline, no service) | 5711 | 5840 | 6006 |
+| sandbox create on virtax (own network + compiled egress + own disk) | 6157 | 6406 | 16008 |
+| point capture | 287 | 298 | 306 |
+| clone from a point (n=4) | 1714 | 1781 | 1816 |
+| netns sandbox start | 143 | 144 | 183 |
 
 Every sandbox copies the disk it boots from (a cached copy of the boot disk, or the disk its point
 was captured on), with retries while the worker still holds the source (`vx` returns

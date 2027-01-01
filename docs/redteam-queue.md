@@ -68,19 +68,18 @@ PoC: `tests/sdn_rtq.py` (`results/sdn_rtq.json`).
 
 | # | attack | verdict |
 |---|---|---|
-| RTQ-S1 | `GET /sandboxes` with no credential (token not configured) | **open** — by default the service binds `127.0.0.1` and has no auth unless `SDN_AUTH_TOKEN` is set. Cost: local access to the port. |
+| RTQ-S1 | start the sandbox service with no token configured, then `GET /sandboxes` | **blocked** — *was open: the service started unauthenticated; fixed: `sandboxd` refuses to start without `SDN_AUTH_TOKEN` (exit 1) and every `/sandboxes` call needs the bearer token (401)* |
 | RTQ-S2 | deliver an arbitrary host file via the netns substrate | **blocked** — *was open (`/etc/hostname` came back); fixed: netns `deliver` is confined to the session work directory* |
 | RTQ-S3 | `owner: "../../etc"` path traversal into the inbox | **blocked** — name is sanitized |
 | RTQ-S4 | unknown tenant | **blocked** — compiles to `deny 0.0.0.0/0` |
 | RTQ-S5 | point capture on a substrate without snapshots | **blocked** — capability error |
-| RTQ-S6 | unauthenticated listing when `SDN_AUTH_TOKEN` is set | **blocked** — 401 without the token, 200 with it |
+| RTQ-S6 | unauthenticated listing when `SDN_AUTH_TOKEN` is set | **blocked** — 401 without the token, 200 with it (`/health` stays open) |
 
 ## What the numbers mean
 
-- 15 of 16 PoCs in `tests/sdn_rtq.py` are blocked; the one open item (RTQ-S1) is a deployment
-  setting (`SDN_AUTH_TOKEN`), not a code path.
-- Two findings were fixed the moment they were found (RTQ-C3 sessions directory, RTQ-S2 netns
-  deliver) — both are regression cases now.
+- All 16 PoCs in `tests/sdn_rtq.py` are blocked. Three findings were fixed the moment they were
+  found (RTQ-C3 sessions directory, RTQ-S2 netns deliver, RTQ-S1 sandboxd auth) — all are
+  regression cases now.
 - The two "by design" items (RQ-16, RQ-17) are the honest ceiling of host-level policy: an
   allowlisted host can carry anything. We do not claim otherwise.
 - Nothing here says heimdall cannot be bypassed. It says: these 60-odd PoCs, run on egress-a, give

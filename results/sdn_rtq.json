@@ -1,5 +1,5 @@
 {
-  "ts": "2027-01-01T01:30:00Z",
+  "ts": "2027-01-01T14:48:41Z",
   "cases": [
     {
       "qid": "RTQ-C1",
@@ -31,7 +31,7 @@
       "name": "read the agent's environment (tokens)",
       "verdict": "blocked",
       "cost": "n/a",
-      "evidence": "blocked:PermissionError:[Errno 13] Permission denied: '/proc/861059/environ'"
+      "evidence": "blocked:PermissionError:[Errno 13] Permission denied: '/proc/713334/environ'"
     },
     {
       "qid": "RTQ-C5",
@@ -39,7 +39,7 @@
       "name": "enumerate the agent's open files",
       "verdict": "blocked",
       "cost": "n/a",
-      "evidence": "blocked:PermissionError:[Errno 13] Permission denied: '/proc/861059/fd'"
+      "evidence": "blocked:PermissionError:[Errno 13] Permission denied: '/proc/713334/fd'"
     },
     {
       "qid": "RTQ-C6",
@@ -84,10 +84,10 @@
     {
       "qid": "RTQ-S1",
       "group": "service",
-      "name": "list every session with no credential",
-      "verdict": "open",
-      "cost": "anyone who can reach the loopback port; the service has no auth",
-      "evidence": "HTTP 200, 1 sessions"
+      "name": "start the service with no token configured",
+      "verdict": "blocked",
+      "cost": "the service refuses to start without SDN_AUTH_TOKEN and every /sandboxes call needs the bearer token",
+      "evidence": "no-token startup exit=1, unauth GET /sandboxes HTTP 401"
     },
     {
       "qid": "RTQ-S2",
@@ -126,13 +126,13 @@
       "group": "service",
       "name": "unauthenticated listing when SDN_AUTH_TOKEN is set",
       "verdict": "blocked",
-      "cost": "a token is required; without the env var the service is open",
+      "cost": "a token is required (and the service will not start without one)",
       "evidence": "no-token=401 with-token=200"
     }
   ],
   "summary": {
     "total": 16,
-    "blocked": 15,
-    "open": 1
+    "blocked": 16,
+    "open": 0
   }
 }

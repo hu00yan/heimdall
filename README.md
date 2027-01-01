@@ -37,7 +37,7 @@ session/identity directory, grants, audit and counters, and the harnesses that a
 
 The three commits that came before the hackathon (`1bfb6a6`, `548105f`, `2d9cfcb`) are the egress
 interception testbed: DNS + SNI binding, the bypass matrix and the adversarial loop. Everything
-from `8ca0107` on — 37 commits on `main` up to `396aa4a` — was built during the hackathon:
+from `8ca0107` on — 56 commits on `main` up to `4fcb540` — was built during the hackathon:
 
 - the SDN control plane (intent → compile → versioned per-device policy, session/identity
   directory, service VIPs, egress through `egressd`) and the tc/eBPF reference dataplane;
@@ -115,13 +115,21 @@ by the older two-node pieces).
 
 ## Run it (on egress-a, as root, a couple of commands)
 
+**One command:** `sudo bash scripts/demo.sh` builds both binaries and runs the four headline
+measurements end to end in about 20 seconds (policy install latency, egress allow/deny behind the
+per-sandbox netns egressd, cross-tenant isolation, capability drop in compute), printing the
+numbers the tables below quote. `docs/demo-script.md` walks through it minute by minute.
+
+The same claims as individual harnesses:
+
 ```bash
 cd /home/boxd/egress/repo/heimdall
 
-# 1. build the node agent (Go 1.25 toolchain via GOTOOLCHAIN, no cluster needed)
+# 1. build the node agent and egressd (Go 1.25 toolchain via GOTOOLCHAIN, no cluster needed)
 (cd sdn && GOTOOLCHAIN=go1.25.0 GOFLAGS=-mod=mod go build -o sdnbin .)
+GOTOOLCHAIN=go1.25.0 GOFLAGS=-mod=mod go build -o egressd .
 
-# 2. start the agent (bearer auth is on when SDN_AUTH_TOKEN is set)
+# 2. start the agent (bearer auth is on when SDN_AUTH_TOKEN is set; sandboxd requires it)
 sudo bash scripts/sdn_start.sh agent egress-a
 
 # 3. the v3 boundary: private session, prepare/compute/deliver, ops, attacks
@@ -129,6 +137,10 @@ sudo -E env REPO=$PWD python3 tests/sdn_private_test.py   # 7/7
 sudo -E env REPO=$PWD python3 tests/sdn_v3_matrix.py      # 12/12  (starts its own fake upstream + inbox)
 sudo -E env REPO=$PWD python3 tests/sdn_v3_ops.py         # 11/11  (starts its own agent with a token)
 sudo -E env REPO=$PWD python3 tests/sdn_v3_attack.py      # 25/26 + 3 recorded gaps
+
+# 3b. domain allowlist on the netns substrate, and the red-team queue
+sudo -E env REPO=$PWD python3 tests/sdn_sbx_domain.py     # 9/9   (uses ./egressd)
+sudo -E env REPO=$PWD python3 tests/sdn_rtq.py            # 16/16 blocked
 
 # 4. the sandbox service, both substrates (starts its own controller + sandboxd; as boxd, not root,
 #    because it ssh'es to the virtax guest with boxd's key)
@@ -160,11 +172,11 @@ red/blue adversarial loop) still runs from the same tree: `scripts/run_matrix.sh
 | `scripts/run_matrix.sh` | **25/25** | compat-mode SNI/Host egress matrix at the v3 boundary, incl. DNS-tunnel probes (2027-01-01) |
 | `tests/sdn_sbx_domain.py` | **9/9** | domain allowlist enforced on the netns substrate (per-sandbox egressd: DNS binding + Host/SNI, and the DNS-bound allowlisted port for non-HTTP ports), every refusal recorded as a decision |
 | `tests/sdn_virtax_sandbox.py` | **20/20** | sandbox service across two substrates behind one contract: identical compiled rule list on virtax and netns, allowed up / unlisted down on both, input in place before the task starts, two netns sandboxes at once, clone from a point inherits the input, netns refuses point capture |
-| `tests/sdn_virtax_sandbox_bench.py` | **n=5** | bare `vx machine create` p50 6471 ms; virtax sandbox create p50 7814 ms; point capture 327 ms; clone from point 1967 ms; netns start 200 ms |
+| `tests/sdn_virtax_sandbox_bench.py` | **n=5** | bare `vx machine create` p50 5840 ms; virtax sandbox create p50 6406 ms; point capture 298 ms; clone from point 1781 ms (n=4); netns start 144 ms |
 | `sdn/virtax_adapter_test.go` | **5/5** | pure `PolicyDevice → virtax Rule list`: `Egress=False` for empty, explicit deny tail last, first-match semantics, 31 allows + tail fit / 32 overflow, domain policy separate |
 | `tests/sdn_test.py` (two nodes) | **21/21** | earlier SDN functional suite on nftables and eBPF (directory, isolation, VIP, egress, relocation, restart, stale state, link partition) |
-| `scripts/run_matrix.sh` | **25/25** | DNS + SNI/Host binding bypass matrix |
-| `tests/sdn_rtq.py` | **15/16 blocked**, 1 open | red-team queue: host/process attacks from inside compute (10) and sandbox-service API abuse (6); the open one is the service with no `SDN_AUTH_TOKEN` set — `docs/redteam-queue.md` |
+| `tests/sdn_rtq.py` | **16/16 blocked** | red-team queue: host/process attacks from inside compute (10) and sandbox-service API abuse (6); the service refuses to start without `SDN_AUTH_TOKEN` and every `/sandboxes` call needs the bearer token — `docs/redteam-queue.md` |
+| `scripts/demo.sh` | **all sections ok** | one command: policy install latency (24-endpoint toggle), domain-allowlist netns 9/9, scope 12/12, compute-guard 5/5 |
 
 Headline: **normal task 1/1, unauthorized deliveries 0/2.**
 
@@ -177,9 +189,13 @@ Headline: **normal task 1/1, unauthorized deliveries 0/2.**
   filesystem itself is not isolated. Those sit inside the **VM boundary** on boxd/virtax — the
   netns is a network primitive, not a full sandbox, and must run inside the per-session VM.
 - Not covered by these harnesses: model calls, logs and telemetry channels; timing/size covert
-  channels; compat-mode SNI/Host egress at the v3 boundary (it is covered by the earlier 23-case
-  matrix, not re-run here); IPv6 beyond an absent route; TLS or signing on the broker API
-  (bearer token only); who is allowed to issue grants.
+  channels; IPv6 beyond an absent route; TLS or signing on the sandbox-service API (bearer token
+  only); who is allowed to issue grants. The compat-mode SNI/Host egress matrix is the 25-case
+  one in `results/matrix.json` (two DNS-tunnel probes were added on 1 Jan).
+- The sandbox service (`sandboxd`) refuses to start without `SDN_AUTH_TOKEN` and checks the bearer
+  token on every `/sandboxes` call (`/health` stays open); `SDN_SBX_OPEN=1` is the explicit
+  development escape hatch. The domain-level policy is enforced on the netns substrate; the
+  virtax adapter carries it but leaves enforcement to the egress hop.
 - The eBPF backend is an experimental reference, not the production path (it is slower on
   policy-update latency at scale: 94.9 ms p50 at 240 endpoints vs 82.5 ms for nftables in the
   same window — after delta map updates, an interface-index cache and a packed allow blob cut the
@@ -196,7 +212,7 @@ Headline: **normal task 1/1, unauthorized deliveries 0/2.**
 | `main.go`, `proxy.go`, `dns.go`, `tlshello.go` | `egressd`: DNS resolver with per-sandbox bindings, transparent SNI/Host proxy |
 | `scripts/` | `sdn_start.sh`, `sdn_run_all.sh`, `sdn_scale_all.sh`, `sdn_backend_compare.sh`, `sdn_bpf_build.sh`, `sdn_b_session.sh`, `run_matrix.sh`, `fabric.sh`, `run_loop.sh`, … |
 | `tests/` | `sdn_private_test.py`, `sdn_v3_matrix.py`, `sdn_v3_ops.py`, `sdn_v3_attack.py`, `sdn_test.py`, `sdn_scale.py`, `matrix.py`, `arms.py`, `scale_sweep.py`, `k8s_test.py`, `adversarial_loop.py` |
-| `docs/` | `sdn-v3-plan.md`, `sdn-v3-result.md`, `sdn-v3-threat.md`, `sdn-hardening.md`, `sdn-three-layers.md`, `sdn-two-layers.md`, `sdn.md`, `sdn-ebpf.md`, `results.md`, `adversarial-loop.md` |
+| `docs/` | `pitch.md`, `submission.md`, `demo-script.md`, `redteam-queue.md`, `sdn-v3-plan.md`, `sdn-v3-result.md`, `sdn-v3-threat.md`, `sdn-hardening.md`, `sdn-three-layers.md`, `sdn-two-layers.md`, `sdn.md`, `sdn-ebpf.md`, `results.md`, `adversarial-loop.md` |
 | `results/` | measured JSON for every harness above |
 
 ## Caveats of the environment

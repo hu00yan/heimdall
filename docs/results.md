@@ -1,5 +1,9 @@
 # Egress interception testbed — results
 
+> Dated 2026-12-29 (the 23-case matrix of that day). Two DNS-tunnel probes were added on 1 Jan
+> and the matrix is now 25/25 in `results/matrix.json`; the sandbox-service and domain-allowlist
+> numbers are in `README.md` and `results/sdn_*.json`.
+
 All figures below are measured on two boxd machines (`egress-a`, `egress-b`, 8 vCPU / 32 GiB each,
 Ubuntu 24.04, kernel 6.18.0-boxd6) on 2026-12-29. Raw JSON: `results/*.json`.
 

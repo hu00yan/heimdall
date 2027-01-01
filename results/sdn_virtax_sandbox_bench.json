@@ -1,74 +1,76 @@
 {
-  "ts": "2026-12-31T04:26:01Z",
+  "ts": "2027-01-01T14:51:30Z",
   "n": 5,
   "rows": {
     "vx_machine_create_bare": {
       "n": 5,
-      "min": 6149,
-      "p50": 6471,
-      "max": 6907,
+      "min": 5711,
+      "p50": 5840,
+      "max": 6006,
       "samples": [
-        6746,
-        6907,
-        6471,
-        6149,
-        6382
+        6006,
+        5840,
+        5926,
+        5711,
+        5807
       ]
     },
     "sandbox_create_virtax_cold": {
       "n": 5,
-      "min": 7488,
-      "p50": 7814,
-      "max": 17217,
+      "min": 6157,
+      "p50": 6406,
+      "max": 16008,
       "samples": [
-        17217,
-        7814,
-        7488,
-        8007,
-        7646
+        16008,
+        6308,
+        6406,
+        6157,
+        6475
       ]
     },
     "point_capture": {
       "n": 5,
-      "min": 312,
-      "p50": 327,
-      "max": 341,
+      "min": 287,
+      "p50": 298,
+      "max": 306,
       "samples": [
-        327,
-        335,
-        341,
-        314,
-        312
+        299,
+        288,
+        298,
+        306,
+        287
       ]
     },
     "clone_from_point": {
-      "n": 5,
-      "min": 1814,
-      "p50": 1967,
-      "max": 2206,
+      "n": 4,
+      "min": 1714,
+      "p50": 1781,
+      "max": 1816,
       "samples": [
-        2062,
-        1967,
-        2206,
-        1836,
-        1814
+        1800,
+        1816,
+        1714,
+        1762
       ]
     },
     "netns_sandbox_start": {
       "n": 5,
-      "min": 172,
-      "p50": 200,
-      "max": 226,
+      "min": 143,
+      "p50": 144,
+      "max": 183,
       "samples": [
-        187,
-        201,
-        172,
-        226,
-        200
+        183,
+        144,
+        153,
+        143,
+        144
       ]
     }
   },
   "failures": {
-    "sandbox_create_virtax_cold": []
+    "sandbox_create_virtax_cold": [],
+    "clone_from_point": [
+      "vx machine create dsk_1e4d2ec22529431ca071 --point pnt_0444d2d67a1b22ca1afa --name sbx-13 --net eth0=net_fa048d34514c812a0f8b --egress eth0=allow 10.210.30.0/24 --egress eth0=allow 10.46.203.232/32 tc"
+    ]
   }
 }

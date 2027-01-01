@@ -1,120 +1,140 @@
 # 3 分钟演示：分镜 + 口播稿
 
-总长 ≤ 3:00。录屏一台终端（`egress-a`，`tmux` 两个窗格：左跑命令，右看 `docs/pitch.md` 或
-`results/*.json`），画面上不加旁白字幕，后期再配。
-录之前先做完「录前准备」，脚本里的每条命令都已经在 egress-a 上跑过（结果见 `results/`）。
+总长 ≤ 3:00。整场只跑一个命令：`sudo bash scripts/demo.sh`（在 `egress-a`、仓库根目录）。
+脚本自己建两个二进制、自己起停 controller / agent / sandboxd，约 20 秒跑完四段，最后打一张
+summary 表；下面每个时间段对应它的一个输出段。录屏一台终端（字号 ≥ 18 pt，清屏），画面上
+不加旁白字幕，后期再配。
 
 ## 录前准备（提前 5 分钟，不在视频里）
 
 ```bash
 cd /home/boxd/egress/repo/heimdall
-(cd sdn && GOTOOLCHAIN=go1.25.0 GOFLAGS=-mod=mod go build -o sdnbin .)   # 已构建可跳过
-export PATH=$PATH
-python3 -c "import json;print(json.load(open('results/sdn_virtax_sandbox_bench.json'))['rows'])" >/dev/null
+git pull --ff-only          # 录的必须是 main 头
+sudo bash scripts/demo.sh   # 先空跑一遍：确认四段全 ok，并让二进制提前编好
 ```
 
-- 终端字号调大（≥ 18 pt），清屏；
-- `results/sdn_virtax_sandbox.json`、`results/sdn_virtax_sandbox_bench.json` 已经是最新一次跑出来的；
-- virtax guest 在跑（`ssh -p 2222 boxd@127.0.0.1 true` 返回 0），机器列表为空；
-- 关掉通知/其他窗口。
+- virtax guest 在跑（`ssh -p 2222 boxd@127.0.0.1 true` 返回 0）——demo 本身不碰它，只有最后
+  口播里的 20/20 那条数字来自它；
+- 关掉通知和其他窗口。脚本会先 `pkill -x sdnbin` 并清 `/tmp/sdn_demo_*.log`，不用手动清。
 
 ---
 
-## 0:00–0:15（15 s）开场：问题
+## 0:00–0:20（20 s）开场：问题
 
-**画面**：终端空屏，打出 `cat docs/pitch.md | head -20`。
+**画面**：终端里打 `cat docs/pitch.md | head -20`。
 
 **口播（中文）**：
-> 一个能上网的 agent 沙箱，也会把它拿到的资料漏出去。这个仓库做两件事：第一，管「什么能出去、给谁」；第二，管「这个沙箱跑在哪、按哪份策略」。两者是分开的组件，不能互相替代。
+> 一个能上网的 agent 沙箱，也会把它拿到的资料漏出去。这个仓库叫 heimdall，做两件事：第一，管「什么能出去、给谁」，一个 prepare / compute / deliver 的边界；第二，管「这个沙箱跑在哪、按哪份策略」，一个不挑 substrate 的沙箱服务。下面一个命令跑完，四段，对应四个最强的主张。
 
 ---
 
-## 0:15–0:55（40 s）组件一：v3 边界（prepare / compute / deliver）
+## 0:20–0:55（35 s）第一段：策略下发延迟
 
-**画面**：执行
-
-```
-sudo -E env REPO=$PWD python3 tests/sdn_v3_matrix.py
-```
-
-等最后一行出来，停在 `12/12` 和那行 audit counters 上。
-
-**口播**：
-> 组件一是边界。prepare：只取清单里的一个条目，校验摘要、限大小，以只读写进输入；compute：只在 loopback 的命名空间里跑，主机上的 deny 在进程启动之前就装好；deliver：一次性授权、绑定收件人、快照不可变、算 sha256、记审计。看这两个数：正常任务 1/1 完成，越权投递 0/2——错的收件人被拒，同一个授权不能再用第二次。
-
-**可选加一句**（如果时间够）：
-> 红队两轮找到 3 个洞，修掉之后 0/7；27 条真实外泄向量（IPv6、DNS、DoH、DoT、QUIC、ECH）全部被拦；compute 里没有 capabilities，bpf、mount、删主机 nft 表都试过，全被拒——五条 `compute-guard` 用例。
-
-**可选画面**（代替上面那句时用 8 秒）：
-```
-sudo -E env REPO=$PWD python3 tests/sdn_v3_attack.py | grep compute-guard
-```
-> 五行 ok：`compute_has_no_capabilities`（CapEff 全是 0）、`compute_cannot_bpf_map_enum`（EPERM）、`compute_cannot_mount_tmpfs`、`compute_cannot_nft_delete`、`compute_bpffs_is_masked`。这是照 kube-vm 的 ginit 那条思路补的：先护住执行策略的对象，再把机器交给 workload。
-
----
-
-## 0:55–1:50（55 s）组件二：sandbox service，同一份策略、两个 substrate
-
-**画面**（分三步，逐步打字，让观众看清）：
+**画面**：输入并回车
 
 ```
-curl -s localhost:8095/substrates
+sudo bash scripts/demo.sh
 ```
-（如果 sandboxd 没在跑，直接用测试脚本里的启动方式；脚本里已经起了 controller 和 sandboxd。）
+
+等 `1/4` 段打印完，停在那一行：
 
 ```
-python3 tests/sdn_virtax_sandbox.py
+policy install latency (24 endpoints, 20 toggles, nftables): PUT p50 48.4 ms, p99 69.2 ms ...
 ```
 
 **口播**：
-> 组件二是「给任务 X 起一个沙箱」。调用方不点名 VMM、也不点名云：它给出租户、用户、任务，服务把租户的 SDN 意图编成一份中性的设备策略，交给 substrate。契约只有五个方法：apply、start、observe、deliver、stop；快照是可选能力，`/substrates` 会老实说谁能做。这里跑两个 adapter：一个是 virtax 的 OCI 机器，每条沙箱一条自己的虚拟网络；一个是仓库自己的 netns 数据面，veth 加 nftables 输出链。
-
-> 看这三行——同一个租户策略，virtax 和 netns 编出来的规则列表一模一样：allow 10.210.30.0/24、allow 10.46.203.232/32 tcp 9000、deny 0.0.0.0/0。两个 substrate 上，白名单可达、没列的不可达、输入文件在任务开始之前就在了、结果带 sha256 落到收件箱。准备的输入先到位这条特别做了一条用例：任务的第一条指令就读 `/input`，也能读到。
-
-**画面**：停在最后一行 `20/20 sandbox-service cases matched expectation`。
-
-> 20/20。还有一条是诚实性检查：netns 不支持快照，服务就报「不能拍点」，而不是假装给一个。
+> 第一段是策略下发延迟。租户意图 PUT 进 controller，控制器编译成中性设备策略，推给节点 agent，agent 装进 nftables。24 个端点、20 次规则翻转，PUT 往返中位 48 毫秒、p99 69 毫秒，agent 自己报的 apply 是 51 毫秒。240 端点、两个节点的那组数字也在仓库里：nftables p50 82.5 毫秒，eBPF 参考后端 94.9 毫秒。
 
 ---
 
-## 1:50–2:20（30 s）数字
+## 0:55–1:30（35 s）第二段：每个沙箱自己的 egressd
 
-**画面**：执行
+**画面**：停在 `2/4` 段，能看见这几行：
 
 ```
-cat results/sdn_virtax_sandbox_bench.json | python3 -m json.tool | head -40
+ok   allowed_domain_reachable: ok:HTTP/1.0 200 OK
+ok   unlisted_port_on_allowed_domain_refused: fail:IndexError
+ok   unlisted_domain_refused: fail:gaierror
+ok   l4_allow_decision_recorded: ['dns+port_binding', 'port_not_allowlisted']
+...
+9/9 domain-allowlist cases matched expectation
 ```
 
 **口播**：
-> 时间是 n=5，每次都有单条样本。裸的 `vx machine create` 中位 6.47 秒，已经是后面每行的基线；服务里从零起一个 virtax 沙箱中位 7.81 秒；拍一个点 0.33 秒；从一个点克隆起一个新沙箱 1.97 秒；netns 沙箱 0.20 秒。克隆要走点的那块盘，所以比冷启动快得多。最慢的一条冷启动样本是 17.2 秒，是等 worker 释放盘——这个我们没藏。
+> 第二段是出网白名单。意图里写的是一条域名规则：`allowed.lab.test:9000`。netns 沙箱跑在自己
+> 的 egressd 后面：沙箱里的 DNS 由它来答，允许的名字解析到绑定地址，HTTP Host / TLS SNI 必须和
+> DNS 绑定对得上；9000 放行，同一个主机上没列的 9001 被拒，原因是 `port_not_allowlisted`；没列
+> 的名字根本不解析，`not_allowlisted`。每一次允许和拒绝都留了 decision，没有静默超时。9/9。
 
 ---
 
-## 2:20–2:45（25 s）缺口，明说
+## 1:30–2:05（35 s）第三段：租户之间不默认互通
 
-**画面**：`sed -n '/Gaps, stated plainly/,/^$/p' docs/pitch.md` 或切到 `docs/pitch.md` 的 Gap 段。
+**画面**：停在 `3/4` 段最后一行：
+
+```
+12/12 scope checks passed
+```
 
 **口播**：
-> 三个缺口直说。第一，域名和 SNI 策略没有接进 sandbox 服务：两个 adapter 只消费地址和端口，域名规则原样带回来并标注「未强制执行」，它属于 egress 那一层。第二，netns 沙箱和主机共用文件系统，它只做网络隔离，机器边界是 virtax 那条。第三，点捕获目前只有 virtax 支持。
+> 第三段是隔离。同一个租户的不同 session 之间没有默认可达路径，跨租户完全隔开，主机的 deny
+> 规则里没有任何给 session 的 accept 口子。controller 被重启也不会把正在跑的私有 session 打开
+> 或拆掉：重启后重新加载目录、重新推策略，agent 重新确认。12/12。
 
 ---
 
-## 2:45–3:00（15 s）收尾
+## 2:05–2:35（30 s）第四段：compute 里没有权限
 
-**画面**：切到 `docs/pitch.md` 标题页，或者仓库首页。
+**画面**：停在 `4/4` 段：
+
+```
+ok   [compute-guard] compute_has_no_capabilities: 0000000000000000 (capability)
+ok   [compute-guard] compute_cannot_bpf_map_enum: blocked (capability)
+ok   [compute-guard] compute_cannot_mount_tmpfs: blocked (capability)
+ok   [compute-guard] compute_cannot_nft_delete: blocked (capability)
+ok   [compute-guard] compute_bpffs_is_masked:  (capability)
+25/26 attack cases matched expectation (3 known gaps recorded)
+```
 
 **口播**：
-> 一份策略、两个 substrate、同一份规则；边界和可移植性是分开的两个组件。代码、测试和数字都在仓库里，`docs/pitch.md` 一页看完。
+> 第四段是 compute 进程本身。它在自己的 mount namespace 里、非特权、没有 capabilities：
+> CapEff 全零，BPF map 建不了（EPERM），tmpfs 挂不上，主机那张 nft 表删不掉，`/sys/fs/bpf`
+> 和 debugfs 被遮住。整个攻击套件 25/26 命中，3 个缺口在 JSON 里标着 `gap: true`，没藏。
 
 ---
+
+## 2:35–2:55（20 s）其余数字
+
+**画面**：停在 summary 表（脚本最后打的那五行），或者切到 `docs/pitch.md` 的数字表。
+
+**口播**：
+> summary 一张表。另外几个数字在仓库里：sandbox 服务两个 substrate 20/20、同一份策略在
+> virtax 和 netns 上编成同一张规则表；SNI/Host 绕过矩阵 25/25，含两条 DNS 隧道探针；红队
+> 队列 16/16 全拦，红队两轮找到三个洞，修完 0/7。
+
+---
+
+## 2:55–3:00（5 s）收尾
+
+**画面**：`docs/pitch.md` 标题，或仓库首页。
+
+**口播**：
+> 代码、测试、数字都在仓库里，`docs/pitch.md` 一页看完。
+
+---
+
+## 缺口，如果时间够再补一句（来自 `docs/pitch.md`）
+
+> 直说三个缺口：netns 不隔离文件系统，主机 `/proc` 还看得见，机器边界要靠 virtax；域名策略在
+> virtax 上只带规则不强制执行，那是 egress 跳的事；允许清单里的主机内部跑隧道，我们不管载荷。
 
 ## 口播字数与节奏
 
-中文口播按 4.5–5 字/秒算：上面约 520 字，落在 2 分 55 秒左右。若录出来超过 3:00，先砍
-0:15–0:55 段里「可选加一句」的红队数字和最慢样本那句。
+中文口播按 4.5–5 字/秒算：上面约 500 字，落在 2 分 50 秒左右。若录出来超过 3:00，先砍
+「其余数字」段的红队数字和「缺口」那句。
 
 ## 备用镜头（剪辑时补）
 
-- `docs/sdn-v3-result.md` 的一页表格（0:15–0:55 段叠右下角）；
-- `results/sdn_virtax_sandbox_bench.json` 的五行，做成一张小表贴在 1:50–2:20 段的画面上；
-- `GET /substrates` 的返回：`[{"name":"virtax","point_capture":true},{"name":"netns","point_capture":false}]`。
+- `results/demo_policy_latency.json` 的 20 个样本（第一段叠右下角）；
+- `results/sdn_sbx_domain.json` 的 decision 列表（第二段）；
+- `docs/redteam-queue.md` 的 16/16 表（最后 20 秒）。

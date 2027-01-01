@@ -1,5 +1,5 @@
 {
-  "ts": "2027-01-01T08:26:01Z",
+  "ts": "2027-01-01T14:50:12Z",
   "cases": [
     {
       "name": "sandbox_service_up",
@@ -15,7 +15,7 @@
         "session": "sbx-1",
         "substrate": "netns",
         "phase": "running",
-        "start_ms": 357,
+        "start_ms": 333,
         "error": null
       },
       "pass": true,
@@ -24,7 +24,7 @@
     {
       "name": "l7_decision_path_wired",
       "expected": "the sandbox has an egressd with an API",
-      "observed": "http://127.0.0.1:29950",
+      "observed": "http://127.0.0.1:25487",
       "pass": true,
       "evidence": "['allow 10.210.30.0/24', 'deny 0.0.0.0/0']"
     },
@@ -57,7 +57,7 @@
         "port_not_allowlisted"
       ],
       "pass": true,
-      "evidence": "[{'ts_ms': 1798791963525, 'sandbox': '10.231.192.2', 'dst_ip': '10.46.203.232', 'dst_port': 9000, 'sni': 'allowed.lab.test', 'proto': 'l4', 'verdict': 'allow', 'reason': 'dns+port_binding'}, {'ts_ms': 1798791963530, 'sandbox': '10.231.192.2', 'dst_ip': '10.46.203.232', 'dst_port': 9001, 'sni': 'allo"
+      "evidence": "[{'ts_ms': 1798815014248, 'sandbox': '10.231.10.2', 'dst_ip': '10.46.203.232', 'dst_port': 9000, 'sni': 'allowed.lab.test', 'proto': 'l4', 'verdict': 'allow', 'reason': 'dns+port_binding'}, {'ts_ms': 1798815014252, 'sandbox': '10.231.10.2', 'dst_ip': '10.46.203.232', 'dst_port': 9001, 'sni': 'allowe"
     },
     {
       "name": "unlisted_port_decision_recorded",
@@ -67,7 +67,7 @@
         "port_not_allowlisted"
       ],
       "pass": true,
-      "evidence": "[{'ts_ms': 1798791963530, 'sandbox': '10.231.192.2', 'dst_ip': '10.46.203.232', 'dst_port': 9001, 'sni': 'allowed.lab.test', 'proto': 'l4', 'verdict': 'deny', 'reason': 'port_not_allowlisted'}]"
+      "evidence": "[{'ts_ms': 1798815014252, 'sandbox': '10.231.10.2', 'dst_ip': '10.46.203.232', 'dst_port': 9001, 'sni': 'allowed.lab.test', 'proto': 'l4', 'verdict': 'deny', 'reason': 'port_not_allowlisted'}]"
     },
     {
       "name": "unlisted_name_dns_decision_recorded",
@@ -81,7 +81,7 @@
         "not_allowlisted"
       ],
       "pass": true,
-      "evidence": "[{'ts_ms': 1798791963530, 'sandbox': '10.231.192.2', 'qname': 'deny.lab.test', 'qtype': 'AAAA', 'rcode': 'NXDOMAIN', 'answers': None, 'verdict': 'deny', 'reason': 'not_allowlisted'}, {'ts_ms': 1798791963530, 'sandbox': '10.231.192.2', 'qname': 'deny.lab.test', 'qtype': 'A', 'rcode': 'NXDOMAIN', 'ans"
+      "evidence": "[{'ts_ms': 1798815014252, 'sandbox': '10.231.10.2', 'qname': 'deny.lab.test', 'qtype': 'AAAA', 'rcode': 'NXDOMAIN', 'answers': None, 'verdict': 'deny', 'reason': 'not_allowlisted'}, {'ts_ms': 1798815014252, 'sandbox': '10.231.10.2', 'qname': 'deny.lab.test', 'qtype': 'A', 'rcode': 'NXDOMAIN', 'answe"
     }
   ],
   "passed": 9,
