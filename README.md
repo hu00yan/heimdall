@@ -6,11 +6,21 @@
 *Heimdall is the Norse guard of the Bifröst bridge — the one who decides what may cross. This is
 the guard for what may cross in and out of an agent sandbox.*
 
+## What it does
+
 Network control for a sandbox that runs untrusted agent tools. It exists because a sandbox that
 can reach the internet can also leak what it was given: the job is to let the agent do its work
 while keeping the user's assets from leaving unapproved.
 
-The product boundary (design v3) splits the job in three, and no layer substitutes for another:
+Two components, deliberately separate:
+
+- **the v3 boundary** — *what may leave a sandbox, and to whom*: trusted prepare, network-less
+  compute, trusted deliver, behind grants, audit and revocation;
+- **the sandbox service** — *where a sandbox runs, under which compiled policy*: a
+  substrate-neutral API (`POST /sandboxes {tenant, owner, task}`) with pluggable adapters (virtax
+  machines, the repo's own netns dataplane).
+
+The v3 boundary splits the job in three, and no layer substitutes for another:
 
 | phase | who | what it may do |
 |---|---|---|
@@ -22,6 +32,24 @@ Everything else in the repo is the machinery behind that: a control plane (inten
 versioned per-device policy), two dataplanes (nftables — the production path — and a
 tc/eBPF reference backend), an L7 egress module (DNS + SNI/Host binding through `egressd`), a
 session/identity directory, grants, audit and counters, and the harnesses that attack it.
+
+## What was built during the hackathon (29 Dec 2026 – 1 Jan 2027)
+
+The three commits that came before the hackathon (`1bfb6a6`, `548105f`, `2d9cfcb`) are the egress
+interception testbed: DNS + SNI binding, the bypass matrix and the adversarial loop. Everything
+from `8ca0107` on — 37 commits on `main` up to `396aa4a` — was built during the hackathon:
+
+- the SDN control plane (intent → compile → versioned per-device policy, session/identity
+  directory, service VIPs, egress through `egressd`) and the tc/eBPF reference dataplane;
+- the **v3 boundary**: grants, `prepare`, `private/start`, `deliver`, revocation with in-flight
+  cancel, audit with a hash chain, TLS and per-tenant tokens;
+- the **attack suite** and the rest of the harnesses (`tests/sdn_v3_*.py`), the red-team rounds,
+  the scale/restart sweeps and the threat-vector run;
+- the **virtax adapter** and its live wiring on a single-node cluster (nested KVM guest on
+  egress-a): 8/8 live, 20/20 through the sandbox service;
+- the **sandbox service** with its substrate contract and two adapters (virtax, netns);
+- the **compute guard**: the workload runs unprivileged in its own mount namespace with bpffs and
+  debugfs masked (added 1 Jan, after the kube-vm ginit reference — `docs/sdn-ginit-assessment.md`).
 
 ## What is new vs virtax's own networking
 
@@ -140,10 +168,12 @@ Headline: **normal task 1/1, unauthorized deliveries 0/2.**
 
 ## Known gaps and what is not covered
 
-- **A private netns does not isolate the filesystem.** From the private namespace a shared unix
-  socket on the host and host `/proc` are reachable (recorded as `gap: true` in
-  `results/sdn_v3_attack.json`). Those sit inside the **VM boundary** on boxd/virtax — the netns
-  is a network primitive, not a full sandbox, and must run inside the per-session VM.
+- **A private netns does not isolate the filesystem.** Host `/proc` is still readable from the
+  private namespace (recorded as `gap: true` in `results/sdn_v3_attack.json`). The compute
+  workload now runs unprivileged in its own mount namespace with `/sys/fs/bpf` and
+  `/sys/kernel/debug` masked, so a shared root-owned unix socket is refused too — but the
+  filesystem itself is not isolated. Those sit inside the **VM boundary** on boxd/virtax — the
+  netns is a network primitive, not a full sandbox, and must run inside the per-session VM.
 - Not covered by these harnesses: model calls, logs and telemetry channels; timing/size covert
   channels; compat-mode SNI/Host egress at the v3 boundary (it is covered by the earlier 23-case
   matrix, not re-run here); IPv6 beyond an absent route; TLS or signing on the broker API

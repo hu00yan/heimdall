@@ -3,3 +3,6 @@ egressd-linux
 certs/
 *.log
 run/
+
+__pycache__/
+*.pyc

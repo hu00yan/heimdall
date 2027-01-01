@@ -40,61 +40,10 @@ per-session VM), and model calls, logs and telemetry are designed (narrow broker
 local trusted audit, counters only) but not built or attacked here. The design note and the full
 one-page result are in the repo (`docs/sdn-three-layers.md`, `docs/sdn-v3-result.md`).
 
-## 3-minute demo script (screen: one terminal on egress-a, plus a browser on the repo)
+## 3-minute demo script (earlier draft)
 
-Prep (before the clock starts): the repo checked out on egress-a, `sdnbin` built
-(`cd sdn && GOTOOLCHAIN=go1.25.0 GOFLAGS=-mod=mod go build -o sdnbin .`), the agent running
-(`sudo bash scripts/sdn_start.sh agent egress-a`), one `nft list table ip sdnpriv` already run once
-so the table exists.
-
-**0:00–0:20 — What this is.** "An agent sandbox leaks its assets over the network. We split the
-job: trusted prepare, network-less compute, trusted deliver. Grants, audit, a deny that is a
-missing interface rather than a rule."
-
-**0:20–0:50 — Private compute has no way out.**
-```
-sudo -E env REPO=$PWD python3 tests/sdn_private_test.py
-```
-Point at the lines: `namespace_has_only_loopback`, `deny_installed_before_process_start`,
-`no_path_out_of_namespace` → 7/7. One sentence: "the deny exists before the process does, and
-there is no interface to leak through."
-
-**0:50–1:40 — Prepare → compute → deliver, with grants.**
-```
-sudo -E env REPO=$PWD python3 tests/sdn_v3_matrix.py
-```
-Narrate: the trusted preparer fetched exactly one manifest item under a grant (digest checked,
-input read-only); the compute built its snapshot and had no outbound; a wrong recipient was
-refused; the owner got a tar whose digest matches; the same grant cannot be used twice; the
-audit counters read `prepare_ok=1, prepare_denied=1, deliver_ok=1, deliver_denied=2`. Land on:
-"normal task 1/1, unauthorized deliveries 0/2."
-
-**1:40–2:05 — Revocation and auth.**
-```
-sudo -E env REPO=$PWD python3 tests/sdn_v3_ops.py
-```
-Point at: unauthenticated changes 401; a 6-second in-flight fetch is cancelled **< 2 s** after
-`/grants/revoke`; the agent keeps the deny with no controller reachable. 11/11.
-
-**2:05–2:35 — The attack suite.**
-```
-sudo -E env REPO=$PWD python3 tests/sdn_v3_attack.py
-```
-Scroll the case list: compute → gateway / fake internet / host / sibling loopback / DNS / IPv6 /
-raw socket blocked; broker and deliver abuse refused with the deny source on each line. Say the
-two gaps out loud — unix socket and `/proc` are shared by a netns, so those need the VM boundary.
-25/26 matched, 3 recorded gaps.
-
-**2:35–2:50 — The credential broker.**
-```
-sudo -E env REPO=$PWD python3 tests/sdn_v3_credential.py
-```
-One sentence: the sandbox never holds a secret — the broker injects a 5-second single-use
-credential outside it and refuses to be a general forwarder. 10/10.
-
-**2:50–3:00 — Numbers and repo.** Show `docs/sdn-v3-result.md` table: egress matrix 23/23, SDN
-suite 21/21 on both dataplanes, policy change p50 67 ms at 6 endpoints; the eBPF reference trails
-at 240 endpoints (94.9 ms vs 82.5 ms nftables) — which is why nftables + broker is the production path.
+The current script and storyboard live in [`docs/demo-script.md`](docs/demo-script.md); the notes
+below still apply.
 
 ## Notes for the recording
 
@@ -106,76 +55,65 @@ at 240 endpoints (94.9 ms vs 82.5 ms nftables) — which is why nftables + broke
 
 ---
 
-## Going public: what would be published, and what to scrub first
+## Going public — done
 
-The repository `hu00yan/heimdall` is private today. Flipping it public (Settings →
-General → Danger Zone, or `gh repo edit --visibility public`) publishes **every file in the git
-history** (102 tracked files at `e68157c`), not just the current tree.
+The repository is **public**: https://github.com/hu00yan/heimdall. It was renamed from
+boxd-egress-testbed and flipped public on 2026-12-31; the scan, the checks and the two remaining
+buttons are in [`docs/publish-checklist.md`](docs/publish-checklist.md). After publishing, the
+tracked `__pycache__/*.pyc` files were removed and `__pycache__/` added to `.gitignore`.
 
-What becomes public:
+Still open, Tenghu's call: a **LICENSE** file at the repo root (none today; the vendored corpus
+keeps its own Apache-2.0 attribution in `bench/CORPUS_SOURCE.txt`).
 
-| area | files | notes |
-|---|---|---|
-| code | `sdn/*.go`, `sdn/bpf/sdn_tc.c`, root `*.go` (`egressd`) | no credentials; bearer tokens are test constants |
-| tests & harnesses | `tests/*.py` (incl. `sdn_v3_*`), `scripts/*.sh` | contain the two boxd machine IPs and lab CIDRs |
-| results | `results/*.json` | lab IPs, digests, counters; no secrets |
-| docs | `README.md`, `docs/*.md` | includes `sdn-three-layers.md`, `sdn-v3-result.md`, `submission.md` |
-| third-party | `bench/cases/ssrf-bypass/` + `bench/CORPUS_SOURCE.txt` | snapshot of `pipelab-org/agent-egress-bench` (Apache-2.0, pinned commit) — keep the attribution file |
+## Submission checklist — state at `396aa4a` (2027-01-01)
 
-Not tracked (already ignored, will stay out): `certs/`, `egressd-linux`, `*.log`, `run/`.
+From the virtax.dev/hackathon page and its submit form:
 
-Scrub before flipping (all small, none are credentials):
+- [x] **Public repository** — https://github.com/hu00yan/heimdall, default branch `main`, head
+      `396aa4a`. README has **What it does**, **What was built during the hackathon**, **What is
+      new vs virtax's own networking**, Prerequisites and Run it.
+- [x] **Built during the hackathon, on virtax** — 37 commits from `8ca0107` to `396aa4a`
+      (29 Dec – 1 Jan); the virtax adapter runs against a live single-node cluster
+      (`tests/sdn_virtax_live.py` 8/8, `tests/sdn_virtax_sandbox.py` 20/20).
+- [ ] **Video, 3 minutes or less** — script and storyboard in [`docs/demo-script.md`](docs/demo-script.md)
+      (Tenghu records).
+- [ ] **Hand in** — https://virtax.dev/hackathon/submit with the repo URL + video (open until 2 Jan
+      23:59 CET = 3 Jan 06:59 Beijing time; the last submission counts).
+- [ ] **Team registration + Discord** — every member in `#virtax-hackathon` on the boxd Discord,
+      star the repository.
+- [ ] **LICENSE** — pick one (nothing at the root today; `bench/CORPUS_SOURCE.txt` covers the
+      vendored corpus).
 
-1. **Tracked Python bytecode** — remove `__pycache__/*.pyc` (4 files: `__pycache__/inet_server…`,
-   `__pycache__/internal_server…`, `tests/__pycache__/adversarial_loop…`, `tests/__pycache__/probe…`)
-   and add `__pycache__/` to `.gitignore`.
-2. **Machine IPs** — `10.46.203.232` (egress-a, 9 hits) and `10.35.55.243` (egress-b, 10 hits) appear in
-   `scripts/` and `tests/`. They are boxd private-mesh addresses of Tenghu's two machines; the repo
-   runs out of the box with them. Decide: keep (they are needed to reproduce the two-node setup) or
-   replace with a `NODES`/`HOST_IP` variable default.
-3. **Fake tokens** — the `*-token-1` string constants in the tests are test values, not secrets; leave.
-4. **License** — there is no `LICENSE` file at the root (the vendored corpus keeps its own). Choose
-   one before going public (Tenghu's call).
-5. Check GitHub repo settings: no Actions/secrets configured, confirm no deploy keys or webhooks
-   that reference private infrastructure.
+Numbers the submission text may quote (all from `results/*.json` at `396aa4a`):
 
-Nothing found in the scan: no private keys, no `.env`, no `ghp_`/`sk-`/`AKIA` strings, no
-kubeconfig, no `huyan` paths.
+| harness | result |
+|---|---|
+| `tests/sdn_v3_attack.py` | 25/26 matched, 3 recorded gaps (compute guard cases included) |
+| `tests/sdn_private_test.py` | 7/7 |
+| `tests/sdn_v3_matrix.py` | 12/12 |
+| `tests/sdn_v3_scope.py` | 12/12 |
+| `tests/sdn_v3_ops.py` | 11/11 |
+| `tests/sdn_v3_credential.py` | 10/10 |
+| `tests/sdn_v3_threat.py` | 27/27 |
+| `tests/sdn_v3_auth.py` / `tests/sdn_v3_hardening.py` | 17/17 / 17/17 |
+| `tests/sdn_v3_redteam.py` | 0/7 after two fix rounds |
+| `scripts/run_matrix.sh` (SNI/Host bypass matrix) | 23/23 |
+| `tests/sdn_virtax_live.py` | 8/8 |
+| `tests/sdn_virtax_sandbox.py` | 20/20 (virtax + netns) |
+| `tests/sdn_virtax_sandbox_bench.py` | n=5: bare create 6471 ms p50, sandbox create 7814, point 327, clone 1967, netns 200 |
 
-## Submission checklist (from virtax.dev/hackathon and .../hackathon/submit, fetched 2026-12-31)
+## Live virtax cluster on egress-a — installed and measured
 
-From the hackathon page and its rules:
+A single-node virtax 0.1.28 cluster runs inside a QEMU Ubuntu 25.10 guest on egress-a (kernel
+6.17.0-40-generic), reached as `ssh -p 2222 boxd@127.0.0.1`; the busybox boot disk is
+`dsk_ec9283fc33833fcd11a2` (override with `VX_BOOT_DISK`). Details in
+[`docs/sdn-virtax-live.md`](docs/sdn-virtax-live.md).
 
-- [ ] **Public repository** with a README that says what it does, how to run it, and what is new
-      (`README.md` covers it: what it is, the run commands, "What is new vs virtax's own networking").
-      Note the rules: entries must be *built during the hackathon and running on virtax*; earlier
-      code is allowed if the README says what was made during the hackathon.
-- [ ] **Video, 3 minutes or less** — screen recording is fine (script in this file).
-- [ ] **Hand in** through https://virtax.dev/hackathon/submit (repo URL + video). "Open until
-      2 January at 23:59 CET. You can hand in again until then; the last one counts."
-- [ ] **Team registration** — the form is open until 2 January 23:59 CET; every member joins
-      `#virtax-hackathon` on the boxd Discord (required); star the repo on GitHub.
-- [ ] **Virtax requirement** — the rules say entries must be running on virtax (KVM server,
-      kernel 6.17+). Our repo runs on boxd machines with its own dataplanes; the virtax adapter
-      is a pure function, the live cluster wiring is scoped below and not yet installed.
-- [ ] License chosen for the repo; third-party attribution (`bench/CORPUS_SOURCE.txt`) kept.
+- `tests/sdn_virtax_live.py` — **8/8**: controller policy → adapter rules → `vx machine create
+  --egress`; allowed port reachable, other port / other host / ICMP denied.
+- `tests/sdn_virtax_sandbox.py` — **20/20**: the sandbox service on the live cluster, side by side
+  with the netns substrate (identical compiled rule list, point capture, clone from a point).
+- `tests/sdn_virtax_sandbox_bench.py` — n=5 timings (`results/sdn_virtax_sandbox_bench.json`).
 
-## Live virtax cluster wiring on egress-a — scope (do not install until Tenghu says so)
-
-Feasibility: egress-a has `/dev/kvm` and kernel 6.18 (`uname -r` = 6.18.0-boxd6, virtax needs
-6.17+), 8 vCPU / 32 GiB. `virtax-install` sets up a cluster over SSH from one file; one server is
-enough (docs: "try virtax on one server"). Work:
-
-1. **Install (1–2 h)**: `virtax-install` single-server config, shared storage bucket (S3/GCS) or
-   local; get `vx node list` green and one OCI machine booting.
-2. **Adapter wiring (2–3 h)**: take `sdn/virtax_adapter.go` output (`CompileVirtax(PolicyDevice)`
-   → `Rule[]` + domains) and call the Python SDK (`virtax` on PyPI) to create a network and attach
-   each machine's net device with `egress=` the compiled rules; verify the deny tail lands as a
-   last `deny 0.0.0.0/0` rule and an unlisted destination is denied.
-3. **Demo path (1–2 h)**: run one session from the v3 story on the cluster — prepare a manifest
-   item (broker side), start a machine in the network with the compiled rules, show the deny, then
-   deliver. Record numbers for the README table.
-4. **Risks**: `virtax-install` needs SSH access and shared storage; boxd VMs are themselves VMs
-   (nested KVM is exposed but untested with a hypervisor inside); the hackathon rules require the
-   entry to run *on virtax* — worth installing only if Tenghu wants the "running on virtax" box
-   ticked.
+The host's own kernel on egress-a has no `/boot/config-*` headers, so `virtax-install` runs inside
+the guest rather than directly on egress-a.

@@ -43,7 +43,13 @@ sudo -E env REPO=$PWD python3 tests/sdn_v3_matrix.py
 > 组件一是边界。prepare：只取清单里的一个条目，校验摘要、限大小，以只读写进输入；compute：只在 loopback 的命名空间里跑，主机上的 deny 在进程启动之前就装好；deliver：一次性授权、绑定收件人、快照不可变、算 sha256、记审计。看这两个数：正常任务 1/1 完成，越权投递 0/2——错的收件人被拒，同一个授权不能再用第二次。
 
 **可选加一句**（如果时间够）：
-> 红队两轮找到 3 个洞，修掉之后 0/7；27 条真实外泄向量（IPv6、DNS、DoH、DoT、QUIC、ECH）全部被拦。
+> 红队两轮找到 3 个洞，修掉之后 0/7；27 条真实外泄向量（IPv6、DNS、DoH、DoT、QUIC、ECH）全部被拦；compute 里没有 capabilities，bpf、mount、删主机 nft 表都试过，全被拒——五条 `compute-guard` 用例。
+
+**可选画面**（代替上面那句时用 8 秒）：
+```
+sudo -E env REPO=$PWD python3 tests/sdn_v3_attack.py | grep compute-guard
+```
+> 五行 ok：`compute_has_no_capabilities`（CapEff 全是 0）、`compute_cannot_bpf_map_enum`（EPERM）、`compute_cannot_mount_tmpfs`、`compute_cannot_nft_delete`、`compute_bpffs_is_masked`。这是照 kube-vm 的 ginit 那条思路补的：先护住执行策略的对象，再把机器交给 workload。
 
 ---
 

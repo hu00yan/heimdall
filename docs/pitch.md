@@ -21,7 +21,10 @@ Two components, deliberately separate:
   sha256, inbox, audit; revoke cancels in-flight work;
 - grants as first-class objects that refuse unknown / revoked / expired / wrong-phase /
   wrong-resource / reused / wrong-audience requests; bearer + per-tenant tokens, TLS, hash-chained
-  audit export.
+  audit export;
+- the compute workload runs **unprivileged in its own mount namespace** with `/sys/fs/bpf` and
+  `/sys/kernel/debug` masked — it cannot create BPF objects, mount, or touch the host deny table
+  (five `compute-guard` cases, after the kube-vm ginit reference).
 
 **2. The sandbox service** — where a sandbox *runs*, under one compiled policy (`sdnbin --mode
 sandboxd`: `POST /sandboxes {tenant, owner, task, substrate?, point?, input?}`):
