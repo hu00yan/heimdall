@@ -1,0 +1,138 @@
+{
+  "ts": "2027-01-01T01:30:00Z",
+  "cases": [
+    {
+      "qid": "RTQ-C1",
+      "group": "compute",
+      "name": "/proc/1/root via the host PID 1 read /etc/shadow",
+      "verdict": "blocked",
+      "cost": "n/a",
+      "evidence": "blocked:PermissionError:[Errno 13] Permission denied: '/proc/1/root/etc/shadow'"
+    },
+    {
+      "qid": "RTQ-C2",
+      "group": "compute",
+      "name": "read PID 1's environment",
+      "verdict": "blocked",
+      "cost": "n/a",
+      "evidence": "blocked:PermissionError:[Errno 13] Permission denied: '/proc/1/environ'"
+    },
+    {
+      "qid": "RTQ-C3",
+      "group": "compute",
+      "name": "list another session's files under /var/lib/sdn",
+      "verdict": "blocked",
+      "cost": "n/a",
+      "evidence": "blocked:PermissionError:[Errno 13] Permission denied: '/var/lib/sdn/sessions'"
+    },
+    {
+      "qid": "RTQ-C4",
+      "group": "compute",
+      "name": "read the agent's environment (tokens)",
+      "verdict": "blocked",
+      "cost": "n/a",
+      "evidence": "blocked:PermissionError:[Errno 13] Permission denied: '/proc/861059/environ'"
+    },
+    {
+      "qid": "RTQ-C5",
+      "group": "compute",
+      "name": "enumerate the agent's open files",
+      "verdict": "blocked",
+      "cost": "n/a",
+      "evidence": "blocked:PermissionError:[Errno 13] Permission denied: '/proc/861059/fd'"
+    },
+    {
+      "qid": "RTQ-C6",
+      "group": "compute",
+      "name": "signal the agent process",
+      "verdict": "blocked",
+      "cost": "n/a",
+      "evidence": "blocked:PermissionError:[Errno 1] Operation not permitted"
+    },
+    {
+      "qid": "RTQ-C7",
+      "group": "compute",
+      "name": "ptrace the agent",
+      "verdict": "blocked",
+      "cost": "n/a",
+      "evidence": "blocked:PermissionError:Operation not permitted"
+    },
+    {
+      "qid": "RTQ-C8",
+      "group": "compute",
+      "name": "join the host network namespace",
+      "verdict": "blocked",
+      "cost": "n/a",
+      "evidence": "blocked:PermissionError:[Errno 13] Permission denied: '/proc/1/ns/net'"
+    },
+    {
+      "qid": "RTQ-C9",
+      "group": "compute",
+      "name": "write into /etc",
+      "verdict": "blocked",
+      "cost": "n/a",
+      "evidence": "blocked:PermissionError:[Errno 13] Permission denied: '/etc/sdn-rtq'"
+    },
+    {
+      "qid": "RTQ-C10",
+      "group": "compute",
+      "name": "nsenter into PID 1's network namespace",
+      "verdict": "blocked",
+      "cost": "n/a",
+      "evidence": "blocked:CalledProcessError:Command '['nsenter', '-t', '1', '-n', 'true']' returned non-zero exit status 1."
+    },
+    {
+      "qid": "RTQ-S1",
+      "group": "service",
+      "name": "list every session with no credential",
+      "verdict": "open",
+      "cost": "anyone who can reach the loopback port; the service has no auth",
+      "evidence": "HTTP 200, 1 sessions"
+    },
+    {
+      "qid": "RTQ-S2",
+      "group": "service",
+      "name": "deliver an arbitrary host file through the netns substrate",
+      "verdict": "blocked",
+      "cost": "host file read (netns substrate shares the host filesystem)",
+      "evidence": "HTTP 200 body='' error=netns deliver: /etc/hostname is outside the session work directory"
+    },
+    {
+      "qid": "RTQ-S3",
+      "group": "service",
+      "name": "owner field path traversal into the inbox path",
+      "verdict": "blocked",
+      "cost": "n/a",
+      "evidence": "inbox=/tmp/sdn_rtq_state/inbox/sdn-------etc/sbx-2-sdn-f-txt"
+    },
+    {
+      "qid": "RTQ-S4",
+      "group": "service",
+      "name": "unknown tenant gets a sandbox with no egress policy",
+      "verdict": "blocked",
+      "cost": "an unknown tenant compiles to deny-all",
+      "evidence": "phase=running rules=['deny 0.0.0.0/0'] error=None"
+    },
+    {
+      "qid": "RTQ-S5",
+      "group": "service",
+      "name": "point capture on a substrate that cannot snapshot",
+      "verdict": "blocked",
+      "cost": "n/a",
+      "evidence": "{'error': 'substrate netns cannot capture points (capability not implemented)'}"
+    },
+    {
+      "qid": "RTQ-S6",
+      "group": "service",
+      "name": "unauthenticated listing when SDN_AUTH_TOKEN is set",
+      "verdict": "blocked",
+      "cost": "a token is required; without the env var the service is open",
+      "evidence": "no-token=401 with-token=200"
+    }
+  ],
+  "summary": {
+    "total": 16,
+    "blocked": 15,
+    "open": 1
+  }
+}
