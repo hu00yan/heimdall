@@ -139,7 +139,7 @@ func (n *netnsSubstrate) startL7(spec SandboxSpec, pl *Placement, tag string, ho
     type nat hook postrouting priority srcnat; policy accept;
     oifname "%s" ip saddr %s masquerade
   }
-  chain fwd {
+  chain fwdfilter {
     type filter hook forward priority filter; policy accept;
     ct state established,related accept
     ip saddr %s drop
