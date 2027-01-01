@@ -165,11 +165,20 @@ def mode_udp(a):
 
 
 def mode_tcp(a):
+    # A TCP flow outside 80/443 now lands on the egressd L4 path, so the
+    # handshake itself always succeeds; "ok" means the flow carried data.
     t0 = time.time()
     try:
         s = socket.create_connection((a.ip, a.port), timeout=a.timeout)
+        s.settimeout(1.5)
+        s.sendall(b"PING\n")
+        try:
+            data = s.recv(16)
+        except Exception:
+            data = b""
         s.close()
-        emit({"ok": True, "ip": a.ip, "port": a.port, "ms": int((time.time() - t0) * 1000)})
+        emit({"ok": len(data) > 0, "bytes": len(data), "ip": a.ip, "port": a.port,
+              "ms": int((time.time() - t0) * 1000)})
     except Exception as e:
         emit({"ok": False, "error": f"{type(e).__name__}: {e}"[:120], "ip": a.ip, "port": a.port})
 
