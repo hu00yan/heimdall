@@ -157,9 +157,11 @@ func (n *netnsSubstrate) startL7(spec SandboxSpec, pl *Placement, tag string, ho
 	// redirect happens in the host's preroute chain, so DNS must be addressed
 	// to the gateway first: /etc/netns/<ns>/resolv.conf)
 	nsName := pl.Extra["netns"]
-	_ = os.MkdirAll("/etc/netns/"+nsName, 0o755)
-	_ = os.WriteFile("/etc/netns/"+nsName+"/resolv.conf",
-		[]byte("nameserver "+pl.Extra["gw"]+"\noptions timeout:2 attempts:1\n"), 0o644)
+	rc := fmt.Sprintf("nameserver %s\\noptions timeout:2 attempts:1\\n", pl.Extra["gw"])
+	if out, err := sudo("sh", "-c", "mkdir -p /etc/netns/"+nsName+" && printf '"+rc+"' > /etc/netns/"+nsName+"/resolv.conf"); err != nil {
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		return nil, fmt.Errorf("netns resolv.conf: %v: %s", err, strings.TrimSpace(out))
+	}
 
 	pl.Extra["l7"] = "egressd:" + proxyPort
 	pl.Extra["egressd_pid"] = strconv.Itoa(cmd.Process.Pid)
@@ -177,6 +179,6 @@ func (n *netnsSubstrate) stopL7(p Placement) {
 		_ = syscall.Kill(-pid, syscall.SIGKILL)
 	}
 	if ns := p.Extra["netns"]; ns != "" {
-		_ = os.RemoveAll("/etc/netns/" + ns)
+		_, _ = sudo("rm", "-rf", "/etc/netns/"+ns)
 	}
 }
