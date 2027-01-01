@@ -186,9 +186,12 @@ def main():
            f"HTTP {code} body={body!r} error={d.get('error', '')[:80]}")
 
     code, t = call(SBX, "POST", "/sandboxes",
-                   {"tenant": "acme", "owner": "../../etc", "substrate": "netns", "task": "sleep 30"})
+                   {"tenant": "acme", "owner": "../../etc", "substrate": "netns",
+                    "task": "mkdir -p out; echo x > out/f.txt; sleep 30"})
     tid = t.get("session")
-    code, d3 = call(SBX, "POST", f"/sandboxes/{tid}/deliver", {"path": "/etc/hostname"})
+    twork = ((t.get("placement") or {}).get("extra") or {}).get("work", "")
+    time.sleep(1.0)
+    code, d3 = call(SBX, "POST", f"/sandboxes/{tid}/deliver", {"path": twork + "/out/f.txt"})
     inbox = d3.get("path", "")
     record("RTQ-S3", "service", "owner field path traversal into the inbox path",
            "blocked" if inbox and "/inbox/" in inbox and ".." not in inbox else "open", "n/a",
