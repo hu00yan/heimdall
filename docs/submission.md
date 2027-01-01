@@ -43,7 +43,7 @@ inbox: **normal task 1/1 completes; unauthorized deliveries 0/2** (wrong recipie
 grant refused on replay); a revoked in-flight fetch is cancelled in under 2 s; the private
 namespace reaches nothing (gateway, fake internet, host agent, loopback of a sibling session,
 DNS, IPv6 and raw sockets all blocked); the compatibility-mode egress matrix (IP literal, unlisted
-SNI, Host spoofing, DoH/DoT, QUIC, ECH, no-SNI) is 23/23; the functional SDN suite is 21/21 on both
+SNI, Host spoofing, DoH/DoT, QUIC, ECH, no-SNI) is 25/25; the functional SDN suite is 21/21 on both
 dataplanes. Two honest gaps: a network namespace does not isolate the filesystem (a shared unix
 socket and host `/proc` are reachable from the private namespace — they must sit inside the
 per-session VM), and model calls, logs and telemetry are designed (narrow broker capability,
